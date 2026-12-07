@@ -238,10 +238,18 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
 
     chart_content: list = []
     if fig is not None:
-        chart_content.append(dcc.Graph(
-            id="efficiency-chart",
-            figure=fig,
-            config={"displayModeBar": False},
+        # The retailer labels take ~130px of the y-axis, so at phone width each
+        # panel is ~50px and the outside bar labels (12.8% and the rest) run
+        # under the right panel. Below 760px the chart keeps its width and
+        # scrolls sideways, per the design system's mobile chart rule.
+        chart_content.append(html.Div(
+            dcc.Graph(
+                id="efficiency-chart",
+                figure=fig,
+                config={"displayModeBar": False},
+                style={"minWidth": "760px"},
+            ),
+            style={"overflowX": "auto", "WebkitOverflowScrolling": "touch"},
         ))
     else:
         chart_content.append(html.P(

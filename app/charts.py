@@ -405,6 +405,9 @@ def efficiency_chart(df: pd.DataFrame) -> go.Figure:
             name="Trade Spend %",
             text=trade_text,
             textposition="outside",
+            # Draw the label past the panel edge instead of cutting it at the
+            # axis (the longest bar's label, 12.8% and $7.8, was clipped).
+            cliponaxis=False,
             textfont=dict(family=FONT_SANS, size=12, color=TEXT_PRIMARY),
             showlegend=False,
             hovertemplate="%{y}: %{text}<extra></extra>",
@@ -421,6 +424,9 @@ def efficiency_chart(df: pd.DataFrame) -> go.Figure:
             name="Revenue / Promo $",
             text=lift_text,
             textposition="outside",
+            # Draw the label past the panel edge instead of cutting it at the
+            # axis (the longest bar's label, 12.8% and $7.8, was clipped).
+            cliponaxis=False,
             textfont=dict(family=FONT_SANS, size=12, color=TEXT_PRIMARY),
             showlegend=False,
             hovertemplate="%{y}: %{text}<extra></extra>",
