@@ -5,6 +5,16 @@ session end.
 
 ---
 
+## 2026-12-07 16:47 (wrap): Prompt B wording and display fixes
+
+**Started from:** Prompt B, job 5: the 12.8% bar label was clipped at 375px.
+
+**Did:** PR #3 (`pb/narrow-375`), merged by the owner. Plotly clipped outside bar text at the panel edge at every width (`cliponaxis` default); set `cliponaxis=False` on both bar traces, and the chart keeps a 760px minimum inside a sideways-scroll wrapper on narrow screens.
+
+**State:** Merged to main. Verified with Playwright at 375 and 1440.
+
+**Next:** Remove worktree `trade-spend-leakage-pb-375` and delete the merged branch.
+
 ## 2026-08-12
 
 **Started from:** Delegated task on `client-mode-2026-08`: resolve the dormant defect from `5a96fd6` — `app/layout.py` hardcoded trailing-window footnote labels ("Trailing 52 weeks.", "trailing-12-month") that assert a span independent of the data. Worktree started on a stale ancestor; fast-forwarded to the branch tip first.

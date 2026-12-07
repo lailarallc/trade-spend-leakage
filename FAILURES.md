@@ -209,3 +209,15 @@ failed and may have its own entry below]
 **Status:** Resolved. Rule: never write copy that cites specific dollar amounts or percentages before the underlying data is final.
 
 **Tags:** copy, data-first, section-01, gap-compression, move1, verification-order
+
+### 2026-12-07 — Bar labels clipped by Plotly cliponaxis at every width
+
+**Attempted:** Treat the clipped 12.8% label as a 375px-only fault.
+
+**Why it didn't work:** Plotly clips outside text at the plot area by default (`cliponaxis=True`), so 12.8% and $7.8 were cut at 1440 too.
+
+**What we tried instead:** `cliponaxis=False` on both bar traces plus a 760px minimum width scroll wrapper on narrow screens.
+
+**Status:** Resolved
+
+**Tags:** plotly, cliponaxis, bar label, clipping, mobile
