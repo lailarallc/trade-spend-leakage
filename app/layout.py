@@ -571,6 +571,18 @@ def create_layout() -> html.Div:
             _section_leakage(df_leakage),
             _section_promo_roi(df_promo_roi),
             _section_accrual(df_accrual),
+            html.P([
+                "Built by ",
+                html.A("Lailara LLC", href="https://lailarallc.com",
+                       target="_blank", rel="noopener",
+                       style={"color": TEXT_SECONDARY}),
+                ": data hygiene and process hygiene.",
+            ], style={
+                "fontFamily": FONT_SANS,
+                "fontSize": "12px",
+                "color": TEXT_SECONDARY,
+                "marginTop": "48px",
+            }),
         ], style={
             "maxWidth": CONTENT_MAX_WIDTH,
             "margin": "0 auto",
