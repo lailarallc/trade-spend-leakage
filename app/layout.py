@@ -48,7 +48,7 @@ def _leakage_headline() -> str:
         n = int(df["instance_count"].sum())
         return (
             f"${total:,.0f} of trade-spend leakage found across {n:,} instances "
-            f"(2023–2025) — double-funded promos, ghost promos, rate errors, and "
+            f"(2023-2025): double-funded promos, ghost promos, rate errors, and "
             f"unauthorized deductions. Below: what it costs, and which retailers "
             f"actually pay after it."
         )
@@ -139,7 +139,7 @@ def _compression_lead(df: pd.DataFrame) -> str:
     present or the spread is degenerate.
     """
     generic = (
-        "Trade costs compress the gaps between retailers — structural trade "
+        "Trade costs compress the gaps between retailers: structural trade "
         "rates and operational deductions narrow the distance between the top "
         "accounts. Click a retailer to see the breakdown."
     )
@@ -162,7 +162,7 @@ def _compression_lead(df: pd.DataFrame) -> str:
     return (
         f"Trade costs compress the gaps between retailers. {names_str} are "
         f"separated by ${gross_spread / 1e3:,.0f}K on gross revenue but "
-        f"${net_spread / 1e3:,.0f}K on net — a {compression:.0%} compression "
+        f"${net_spread / 1e3:,.0f}K on net, a {compression:.0%} compression "
         f"from structural trade rates and operational deductions. Click a "
         f"retailer to see the breakdown."
     )
@@ -253,7 +253,7 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
         ))
     else:
         chart_content.append(html.P(
-            "No efficiency data — run the pipeline first: python pipeline/run.py --moves 2",
+            "No efficiency data. Run the pipeline first: python pipeline/run.py --moves 2",
             style={"fontFamily": FONT_SANS, "fontSize": "14px", "color": TEXT_SECONDARY},
         ))
 
@@ -277,7 +277,7 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
 
         html.P(
             "Not all trade spend is equally productive. The left panel shows "
-            "each retailer's total trade spend as a share of gross revenue — "
+            "each retailer's total trade spend as a share of gross revenue: "
             "structural rate-card discounts plus every operational deduction "
             "taken before a dollar reaches the bottom line. The right panel shows "
             "revenue generated per promotional dollar invested during promotional "
@@ -299,8 +299,8 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
             "deductions (damaged, spoilage, late delivery, fines), " + span +
             "as computed in Move 1. Revenue per promo dollar: total scan revenue "
             "across all stores during promotional periods ÷ total promo cost. "
-            "Overlapping promo weeks are counted once. Does not adjust for baseline — "
-            "see Move 4 for incremental lift."
+            "Overlapping promo weeks are counted once. Does not adjust for baseline. "
+            "See Move 4 for incremental lift."
         ),
     ], id="section-efficiency", style={"marginBottom": SECTION_GAP})
 
@@ -382,7 +382,7 @@ def _section_promo_roi(df: pd.DataFrame) -> html.Div:
         ])
     else:
         chart_content.append(html.P(
-            "No promo ROI data — run the pipeline first: python pipeline/run.py --moves 4",
+            "No promo ROI data. Run the pipeline first: python pipeline/run.py --moves 4",
             style={"fontFamily": FONT_SANS, "fontSize": "14px", "color": TEXT_SECONDARY},
         ))
 
@@ -409,7 +409,7 @@ def _section_promo_roi(df: pd.DataFrame) -> html.Div:
 
         html.P(
             "Promotions above the break-even line returned more in scan revenue "
-            "than they cost. Promotions below the line lost money — candidates "
+            "than they cost. Promotions below the line lost money, candidates "
             "for reallocation into higher-performing events. Click a point to see "
             "the detail.",
             style={
@@ -459,7 +459,7 @@ def _section_accrual(df: pd.DataFrame) -> html.Div:
         ))
     else:
         chart_content.append(html.P(
-            "No accrual data — run the pipeline first: python pipeline/run.py --moves 5",
+            "No accrual data. Run the pipeline first: python pipeline/run.py --moves 5",
             style={"fontFamily": FONT_SANS, "fontSize": "14px", "color": TEXT_SECONDARY},
         ))
 
@@ -484,7 +484,7 @@ def _section_accrual(df: pd.DataFrame) -> html.Div:
         html.P(
             "Each month, the rate card implies a specific trade spend accrual. "
             "This chart compares that expected amount against what retailers "
-            "actually deducted. A persistent gap — in either direction — signals "
+            "actually deducted. A persistent gap, in either direction, signals "
             "a mismatch between contracted terms and execution.",
             style={
                 "fontFamily": FONT_SANS,
@@ -501,7 +501,7 @@ def _section_accrual(df: pd.DataFrame) -> html.Div:
         footnote(
             "Accrued trade spend: " + accrued_window + "scan revenue × structural "
             "rate card per channel (sku_costs). Actual: all deductions recorded in "
-            "retailer_deductions, grouped by month — includes operational charges "
+            "retailer_deductions, grouped by month. Includes operational charges "
             "(label fines, spoilage, damaged goods, delivery penalties) in addition "
             "to trade-specific deductions (promo billbacks, slotting). Variance "
             "reflects total cash outflows vs. accrued trade spend, not a pure "
