@@ -193,9 +193,10 @@ def build_leakage(ws: Worksheet, db_path: Path, built_date=None) -> None:
     note = ws.cell(
         row=row, column=2,
         value=(
-            "Double-funded: promo_billback matched to off-invoice promotion. "
+            "Double-funded: promo_billback matched to off-invoice promotion on the same SKU. "
             "Ghost: promo_billback with no matching promotion ±14 days. "
-            "Rate discrepancy: billback > agreed promo_cost by >5%. "
+            "Rate discrepancy: billback > same-SKU agreed promo_cost by >5%; "
+            "a billback that is also double-funded counts once, as double-funded. "
             "Unauthorized: deduction type outside known operational set."
         ),
     )
