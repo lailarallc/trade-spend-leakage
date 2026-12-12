@@ -336,8 +336,13 @@ def leakage_instances_grid(df: pd.DataFrame) -> "dash_ag_grid.AgGrid":
 # Trade Spend Efficiency — dual-panel horizontal bar chart
 # ---------------------------------------------------------------------------
 
-def efficiency_chart(df: pd.DataFrame) -> go.Figure:
+def efficiency_chart(df: pd.DataFrame, phone: bool = False) -> go.Figure:
     """Two-panel horizontal bar chart for Move 2 trade spend efficiency.
+
+    phone=True stacks the two panels one above the other, each with its own
+    retailer axis, so the chart fits a 343px phone column without scrolling
+    sideways (design system: charts at 640px and below are redrawn to fit,
+    never scrolled). Same bars, values and colours as the side-by-side chart.
 
     Left panel: Total trade spend (structural rate-card spend + operational
       deductions) as % of gross revenue. Bars colored on an HK teal gradient
@@ -406,19 +411,33 @@ def efficiency_chart(df: pd.DataFrame) -> go.Figure:
     ]
 
     # --- Build figure ---
-    fig = make_subplots(
-        rows=1,
-        cols=2,
-        shared_yaxes=True,
-        column_widths=[0.5, 0.5],
-        horizontal_spacing=0.06,
-        subplot_titles=[
-            # Two lines each: the longer retailer labels narrow both panels, and a
-            # one-line title overlaps its neighbour at phone width.
-            "Total Trade Spend<br>as % of Revenue",
-            "Revenue per Promo<br>Dollar Invested",
-        ],
-    )
+    if phone:
+        fig = make_subplots(
+            rows=2,
+            cols=1,
+            vertical_spacing=0.16,
+            subplot_titles=[
+                "Total Trade Spend as % of Revenue",
+                "Revenue per Promo Dollar Invested",
+            ],
+        )
+        # (row, col) of each panel: stacked on a phone, side by side otherwise.
+        cells = [(1, 1), (2, 1)]
+    else:
+        fig = make_subplots(
+            rows=1,
+            cols=2,
+            shared_yaxes=True,
+            column_widths=[0.5, 0.5],
+            horizontal_spacing=0.06,
+            subplot_titles=[
+                # Two lines each: the longer retailer labels narrow both panels, and a
+                # one-line title overlaps its neighbour at phone width.
+                "Total Trade Spend<br>as % of Revenue",
+                "Revenue per Promo<br>Dollar Invested",
+            ],
+        )
+        cells = [(1, 1), (1, 2)]
 
     fig.add_trace(
         go.Bar(
@@ -436,7 +455,7 @@ def efficiency_chart(df: pd.DataFrame) -> go.Figure:
             showlegend=False,
             hovertemplate="%{y}: %{text}<extra></extra>",
         ),
-        row=1, col=1,
+        row=cells[0][0], col=cells[0][1],
     )
 
     fig.add_trace(
@@ -455,18 +474,22 @@ def efficiency_chart(df: pd.DataFrame) -> go.Figure:
             showlegend=False,
             hovertemplate="%{y}: %{text}<extra></extra>",
         ),
-        row=1, col=2,
+        row=cells[1][0], col=cells[1][1],
     )
 
     row_height = max(48, 320 // max(n, 1))
     total_height = max(280, n * row_height + 80)
+    if phone:
+        # Two panels stacked: each keeps the desktop panel's height.
+        total_height = 2 * total_height + 40
 
     fig.update_layout(
         template="simple_white",
         paper_bgcolor=CANVAS,
         plot_bgcolor=CANVAS,
         height=total_height,
-        margin=dict(l=20, r=80, t=70, b=40),
+        # On a phone the outside bar labels need room past the longest bar.
+        margin=dict(l=10, r=56, t=50, b=40) if phone else dict(l=20, r=80, t=70, b=40),
         font=dict(family=FONT_SANS, size=12, color=INK),
         hoverlabel=dict(bgcolor=CANVAS, font_family=FONT_SANS),
     )
@@ -477,7 +500,7 @@ def efficiency_chart(df: pd.DataFrame) -> go.Figure:
         gridcolor=GRIDLINE,
         showgrid=True,
         zeroline=False,
-        row=1, col=1,
+        row=cells[0][0], col=cells[0][1],
     )
     fig.update_xaxes(
         tickprefix="$",
@@ -485,7 +508,7 @@ def efficiency_chart(df: pd.DataFrame) -> go.Figure:
         gridcolor=GRIDLINE,
         showgrid=True,
         zeroline=False,
-        row=1, col=2,
+        row=cells[1][0], col=cells[1][1],
     )
     fig.update_yaxes(
         tickfont=dict(family=FONT_SANS, size=12, color=TEXT_PRIMARY),
