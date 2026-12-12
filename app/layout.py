@@ -313,7 +313,7 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
             "as computed in Move 1. Counts scan sales of the promoted product only, "
             "at that retailer's stores, in the weeks the promotion ran. This is total "
             "sales in those weeks, not the extra sales the promotion caused. "
-            "Overlapping promo weeks are counted once. Does not adjust for baseline. "
+            "Overlapping promo weeks are counted once. "
             "See Move 4 for incremental lift."
         ),
     ], id="section-efficiency", style={"marginBottom": SECTION_GAP})
