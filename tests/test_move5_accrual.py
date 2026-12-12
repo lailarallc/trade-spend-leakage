@@ -107,7 +107,6 @@ def test_missing_actual_month_defaults_to_zero():
     assert row["variance"] == pytest.approx(55000.0)
 
 
-
 def test_actual_and_variance_are_float_when_no_deductions_exist():
     # Errors on pandas' fillna downcasting FutureWarning, which the untyped
     # empty deductions frame used to trigger (dtype ended float either way).
@@ -117,6 +116,7 @@ def test_actual_and_variance_are_float_when_no_deductions_exist():
         df = compute_accrual(_FakeConn(accrued, []))
     assert df["actual"].dtype == float, df.dtypes
     assert df["variance"].dtype == float, df.dtypes
+
 
 def test_only_last_twelve_months_are_kept():
     accrued = [
