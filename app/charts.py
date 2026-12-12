@@ -418,7 +418,7 @@ def efficiency_chart(df: pd.DataFrame, phone: bool = False) -> go.Figure:
             vertical_spacing=0.16,
             subplot_titles=[
                 "Total Trade Spend as % of Revenue",
-                "Revenue per Promo Dollar Invested",
+                "Promoted Product Sales per Promo Dollar",
             ],
         )
         # (row, col) of each panel: stacked on a phone, side by side otherwise.
@@ -434,7 +434,7 @@ def efficiency_chart(df: pd.DataFrame, phone: bool = False) -> go.Figure:
                 # Two lines each: the longer retailer labels narrow both panels, and a
                 # one-line title overlaps its neighbour at phone width.
                 "Total Trade Spend<br>as % of Revenue",
-                "Revenue per Promo<br>Dollar Invested",
+                "Promoted Product Sales<br>per Promo Dollar",
             ],
         )
         cells = [(1, 1), (1, 2)]

@@ -8,7 +8,7 @@ session end.
 ## 2026-12-12 (NEEDS-YOU fix brief): Moves 2/3/5 fixed, README claim cut, figures not re-run
 
 - 2026-12-12 #5 REWORKED: `62982ed` summed every SKU per store-week (Walmart 6.8 -> 87; owner rejected). Move 2 now counts only each promotion's own SKU rows; on the 2026-12-02 backup Walmart is 2.38, Regional Group 0.65. ACCEPTED by owner 2026-12-12 with all promos counted; `data/results.db` Move 2 table and golden updated. Not published.
-- 2026-12-12 Move 2 copy flags (owner asked: flag, don't rewrite; the measure is total promoted-product sales, not lift). No README or page sentence quotes the old numbers; the page reads them from results.db. Sentences to pass on:
+- 2026-12-12 Move 2 copy flags -- APPLIED same day with the owner's exact text (items 1-5; workbook header "Lift Measurable" -> "Ratio Available", results.db column unchanged). Original flags: (owner asked: flag, don't rewrite; the measure is total promoted-product sales, not lift). No README or page sentence quotes the old numbers; the page reads them from results.db. Sentences to pass on:
   1. `app/layout.py` section intro: "The right panel shows revenue generated per promotional dollar invested during promotional periods." -- "generated" and "invested" imply the promo caused the revenue.
   2. `app/layout.py` footnote: "Revenue per promo dollar: total scan revenue across all stores during promotional periods ÷ total promo cost." -- describes the old method; it is now the promoted product's sales at that retailer's stores in its promo weeks.
   3. `app/charts.py` right-panel title "Revenue per Promo Dollar Invested" -- "Invested" implies a return.

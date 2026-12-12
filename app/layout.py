@@ -292,9 +292,9 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
             "Not all trade spend is equally productive. The first panel shows "
             "each retailer's total trade spend as a share of gross revenue: "
             "structural rate-card discounts plus every operational deduction "
-            "taken before a dollar reaches the bottom line. The second panel shows "
-            "revenue generated per promotional dollar invested during promotional "
-            "periods.",
+            "taken before a dollar reaches the bottom line. "
+            "Sales of each promoted product during its promotion weeks, for every "
+            "dollar the promotion cost.",
             style={
                 "fontFamily": FONT_SANS,
                 "fontSize": "17px",
@@ -310,8 +310,9 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
         footnote(
             "Total trade spend % = structural rate-card spend plus operational "
             "deductions (damaged, spoilage, late delivery, fines), " + span +
-            "as computed in Move 1. Revenue per promo dollar: total scan revenue "
-            "across all stores during promotional periods ÷ total promo cost. "
+            "as computed in Move 1. Counts scan sales of the promoted product only, "
+            "at that retailer's stores, in the weeks the promotion ran. This is total "
+            "sales in those weeks, not the extra sales the promotion caused. "
             "Overlapping promo weeks are counted once. Does not adjust for baseline. "
             "See Move 4 for incremental lift."
         ),

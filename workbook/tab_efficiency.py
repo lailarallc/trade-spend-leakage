@@ -62,8 +62,8 @@ def build_efficiency(ws: Worksheet, db_path: Path, built_date=None) -> None:
     ws.merge_cells("B2:I2")
     ws["B2"] = (
         "Total trade spend per retailer (share of gross revenue consumed by structural "
-        "rate-card discounts plus operational deductions) and revenue generated per "
-        "promotional dollar."
+        "rate-card discounts plus operational deductions). Sales of the promoted "
+        "product during its promotion weeks, per promotional dollar."
     )
     ws["B2"].font = FONT_SMALL
 
@@ -81,7 +81,7 @@ def build_efficiency(ws: Worksheet, db_path: Path, built_date=None) -> None:
 
     headers = [
         "Retailer", "Total Trade Spend %", "Trade Spend $", "Gross Revenue",
-        "Total Promo Cost", "Promo Period Revenue", "Revenue / Promo $", "Lift Measurable",
+        "Total Promo Cost", "Promo Period Revenue", "Revenue / Promo $", "Ratio Available",
     ]
     header_row = row
     for c, h in enumerate(headers, 2):
@@ -137,7 +137,9 @@ def build_efficiency(ws: Worksheet, db_path: Path, built_date=None) -> None:
             "(damaged, spoilage, late delivery, fines), "
             + (f"trailing {weeks} weeks, " if weeks else "")
             + "from Move 1. "
-            "Revenue per promo dollar: total scan revenue during promotional periods ÷ total promo cost."
+            "Counts scan sales of the promoted product only, at that retailer's stores, in the "
+            "weeks the promotion ran. This is total sales in those weeks, not the extra "
+            "sales the promotion caused."
         ),
     )
     note.font = FONT_SMALL
