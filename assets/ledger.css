@@ -1,0 +1,76 @@
+/*
+ * ledger.css: the leakage ledger on phones.
+ *
+ * At 640px and below the ledger stacks each leakage type as a block of
+ * labeled lines: nothing scrolls sideways, in a box or otherwise (owner
+ * rule, 2026-12-09; design system, Tables > Mobile). Labels come from each
+ * cell's data-label, set in app/charts.py from the ledger's column list.
+ * Colours arrive as CSS custom properties from the palette tokens
+ * (_LEDGER_CSS_VARS). The ledger is styled inline, so padding, alignment,
+ * borders and the wrapper's scroll need !important here.
+ */
+@media (max-width: 640px) {
+  .ledger-wrap {
+    overflow-x: visible !important;
+  }
+
+  .ledger,
+  .ledger tbody,
+  .ledger tfoot,
+  .ledger tr,
+  .ledger td {
+    display: block;
+    width: 100%;
+  }
+
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .ledger tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--ledger-row-rule);
+  }
+
+  /* The left border stays: it marks the pinned row. */
+  .ledger td {
+    border-top: none !important;
+    border-bottom: none !important;
+    padding: 4px 12px !important;
+  }
+
+  .ledger td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    text-align: right !important;
+    overflow-wrap: anywhere;
+  }
+
+  .ledger td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-family: var(--ledger-sans);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--ledger-label);
+  }
+
+  /* A blank cell would leave a bare label with nothing beside it. */
+  .ledger td:empty {
+    display: none;
+  }
+
+  .ledger tr.ledger-total,
+  .ledger tfoot tr {
+    background: var(--ledger-total-bg);
+    border-top: 2px solid var(--ledger-total-rule);
+  }
+}
