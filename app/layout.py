@@ -367,10 +367,12 @@ def _section_leakage(df_summary: pd.DataFrame) -> html.Div:
 
         footnote(
             "Double-funded: promo_billback deductions matched to an off-invoice promotion "
-            "on the same SKU (discount already embedded in invoice price). Ghost: "
-            "promo_billback with no matching promotion record within ±14 days. Rate "
-            "discrepancy: billback exceeds the same-SKU promotion's agreed promo_cost by "
-            ">5%; a billback that is also double-funded is counted once, as double-funded. "
+            "whose SKU is on the deduction's order (discount already embedded in invoice "
+            "price). Ghost: promo_billback with no matching promotion record within ±14 "
+            "days. Rate discrepancy: billback exceeds the agreed promo_cost of a promotion "
+            "whose SKU is on the deduction's order by >5%; a billback that is also "
+            "double-funded is counted once, as double-funded. Billbacks that match a "
+            "promotion by retailer and date but carry none of its SKUs are not classified. "
             "Unauthorized: deduction types outside the known operational set."
         ),
     ], id="section-leakage", style={"marginBottom": SECTION_GAP})

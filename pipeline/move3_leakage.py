@@ -17,12 +17,15 @@ Detects four leakage sub-types in raw.retailer_deductions:
    valid result.)
 
 SKU match: raw.retailer_deductions has no sku column, so a billback matches a
-promotion's SKU when the deduction's order (raw.retailer_order_lines) carries
-that SKU. A billback with no order_id matches no SKU.
+promotion when the deduction's order (raw.retailer_order_lines) carries the
+promoted SKU on any line. This is order-level, not line-level: on a multi-SKU
+order the billback cannot be tied to one SKU. A billback with no order_id
+matches no SKU. Ghost stays retailer + date, so a billback that matches a
+promotion on retailer and date but not on SKU lands in no bucket.
 
 Precedence: double_funded and rate_discrepancy are mutually exclusive. A
-billback that qualifies as both is counted once, as double_funded (the whole
-amount is a double charge; a rate discrepancy is only the overage). See
+billback that qualifies as both is counted once, as double_funded (the
+off-invoice match makes the whole billback a double charge). See
 _apply_precedence and DECISIONS 2026-12-12.
 
 4. Unauthorized deductions — deduction types outside the known operational
@@ -93,7 +96,7 @@ WITH matches AS (
           WHERE ol.order_id = d.order_id
             AND ol.sku = p.sku
       )
-    ORDER BY d.deduction_id, d.amount DESC
+    ORDER BY d.deduction_id, p.promo_id
 )
 SELECT * FROM matches ORDER BY actual_amount DESC
 """
@@ -138,7 +141,7 @@ WHERE d.deduction_type = 'promo_billback'
       WHERE ol.order_id = d.order_id
         AND ol.sku = p.sku
   )
-ORDER BY d.deduction_id, variance DESC
+ORDER BY d.deduction_id, variance DESC, p.promo_id
 """
 
 _UNAUTHORIZED_SQL = """
@@ -220,7 +223,7 @@ def detect_unauthorized(conn) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # Precedence — one billback lands in at most one of double_funded /
 # rate_discrepancy. double_funded wins: the off-invoice match makes the whole
-# billback a double charge, which subsumes any overage against a second promo.
+# billback a double charge, which covers any overage against a second promo.
 # ---------------------------------------------------------------------------
 
 def _apply_precedence(instances: pd.DataFrame) -> pd.DataFrame:

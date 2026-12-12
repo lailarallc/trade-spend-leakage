@@ -176,6 +176,9 @@ def test_promotions_and_deductions_use_same_retailer_id_format(live_conn):
 #   D3  order O1 (sku A)  $500  -> off-invoice A AND scan_down A ($100): both
 #                                   match; precedence keeps double_funded only
 #   D4  order O3 (sku C)  $300  -> scan_down promo on C ($100): rate only
+#   D5  no order_id       $500  -> no SKU to match: neither
+#   PA and PA2 are both off-invoice promos on A, so the double-funded promo_id
+#   must be picked deterministically (lowest promo_id).
 # ---------------------------------------------------------------------------
 
 @pytest.fixture
@@ -190,6 +193,7 @@ def leakage_source():
         "end_week DATE, promo_cost DECIMAL(10,2), funding_mechanism TEXT",
         [
             ("PA", "A", "RET-KROGER", "2025-03-01", "2025-03-15", 100.00, "off_invoice"),
+            ("PA2", "A", "RET-KROGER", "2025-03-01", "2025-03-15", 90.00, "off_invoice"),
             ("PS", "A", "RET-KROGER", "2025-03-01", "2025-03-15", 100.00, "scan_down"),
             ("PC", "C", "RET-KROGER", "2025-03-01", "2025-03-15", 100.00, "scan_down"),
         ],
@@ -208,6 +212,7 @@ def leakage_source():
             ("D2", "RET-KROGER", "O2", "promo_billback", 500.00, "2025-03-20"),
             ("D3", "RET-KROGER", "O1", "promo_billback", 500.00, "2025-03-20"),
             ("D4", "RET-KROGER", "O3", "promo_billback", 300.00, "2025-03-20"),
+            ("D5", "RET-KROGER", None, "promo_billback", 500.00, "2025-03-20"),
         ],
     )
     return src
@@ -238,6 +243,30 @@ def test_billback_counts_once_as_double_funded_when_it_also_exceeds_rate(leakage
         "D3": ["double_funded"],
         "D4": ["rate_discrepancy"],
     }, f"each billback must land in exactly one category; got {by_id}"
+
+
+def test_double_funded_promo_id_is_deterministic_when_two_off_invoice_promos_match(
+    leakage_source,
+):
+    df = detect_double_dips(leakage_source).set_index("deduction_id")
+    assert df.loc["D1", "promo_id"] == "PA" and df.loc["D3", "promo_id"] == "PA", (
+        f"tie between PA and PA2 must resolve to the lowest promo_id; got {df['promo_id'].to_dict()}"
+    )
+
+
+def test_billback_is_unclassified_when_it_matches_retailer_and_date_but_no_sku(
+    leakage_source,
+):
+    """D2 (SKU mismatch) and D5 (no order) fall in no bucket: ghost stays
+    retailer + date, and the SKU rules reject them (DECISIONS 2026-12-12)."""
+    ghost = set(detect_ghost_promos(leakage_source)["deduction_id"])
+    double = set(detect_double_dips(leakage_source)["deduction_id"])
+    rate = set(detect_rate_discrepancies(leakage_source)["deduction_id"])
+    for ded in ("D2", "D5"):
+        assert ded not in ghost | double | rate, (
+            f"{ded} should be unclassified; ghost={sorted(ghost)} "
+            f"double={sorted(double)} rate={sorted(rate)}"
+        )
 
 
 def test_precedence_keeps_rate_discrepancy_when_no_double_funded_match():
