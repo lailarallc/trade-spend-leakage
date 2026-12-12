@@ -1,0 +1,28 @@
+/*
+ * charts.css: charts that fit their container at every width.
+ *
+ * A chart never scrolls sideways (owner rulings, 2026-12-11 for 640px and
+ * below, 2026-12-12 for every width). Where a chart needs more room than its
+ * container gives, the layout renders two versions of the same figure inside
+ * a .chart-swap container: .chart-wide (the full chart) and .chart-phone
+ * (redrawn to fit, same data). This file shows exactly one of them, chosen
+ * by the container's own width, not the viewport's.
+ */
+.chart-swap {
+  container-type: inline-size;
+}
+
+.chart-phone {
+  display: none;
+}
+
+/* The efficiency chart needs 760px side by side (app/layout.py). */
+@container (max-width: 759.98px) {
+  .chart-wide {
+    display: none;
+  }
+
+  .chart-phone {
+    display: block;
+  }
+}
