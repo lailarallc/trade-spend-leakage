@@ -190,6 +190,17 @@ Each entry:
 - **Decision:** Do not add `python-dotenv` to requirements.txt even though the live tests import it.
 - **Why:** The batch brief forbids dependency changes; the live tests are skipped without DATABASE_URL, so offline runs are unaffected.
 
+### 2026-12-12: NEEDS-YOU #5-#8 fixed (owner-approved brief, calls recorded for review)
+- **Supersedes:** the 2026-12-11 calls above to leave Move 2/3/5 and the README sentence unchanged. The owner approved the fixes in advance (NEEDS-YOU-FIX-BRIEF-2026-12-12).
+- **Move 2:** promo-period revenue sums `dollars_sold` over every SKU per (store, week), then counts each store-week once per retailer. All SKUs in the store-week count, not just promoted SKUs (the item's rule; the metric was always total promo-period scan revenue).
+- **Move 3 precedence rule:** `double_funded` and `rate_discrepancy` are mutually exclusive. A billback that qualifies for both is counted once, as `double_funded`. **Why:** the off-invoice match makes the whole billback a double charge; a rate discrepancy is only the overage, so it is subsumed. Enforced by `_apply_precedence` in `run()`; `detect_rate_discrepancies()` on its own still returns the raw matches.
+- **Move 3 SKU match:** `raw.retailer_deductions` has no `sku` column, so a billback matches a promotion's SKU when the deduction's order (`raw.retailer_order_lines`) carries that SKU. A billback with no `order_id` matches no SKU and so cannot be double-funded or a rate discrepancy.
+- **Move 3 ghost rule left retailer-level:** ghost (no promotion within ±14 days) still matches on retailer + date only, outside the item's scope. A billback that matches a promotion on retailer/date but not on SKU now lands in no bucket. Owner can rule whether ghost should also be SKU-level.
+- **Move 5:** actual = trade deductions only (`promo_billback`, `slotting`), the exact set Move 1 excludes from its operational add-on (2026-06-29), so accrued and actual both measure trade. A test locks the two lists together. **Known remaining gap, disclosed in the footnotes:** off-invoice allowances are taken in the invoice price, not as deductions, so they sit in accrued with no counterpart in actual. That part of the variance stays definitional.
+- **README:** cut "the retailer a brand treats as its #1 account is often one of its worst after trade spend" (no rank flips in this data, 2026-06-29). Nothing added in its place.
+- **Tests run the real SQL on in-memory DuckDB** (`tests/duckdb_source.py`), via `pytest.importorskip("duckdb")`. DuckDB is not a declared dependency (the brief forbids dependency changes), so these tests skip where it is absent; CI runs only the client-mode and golden suites and is unaffected.
+- **Not re-run:** `data/results.db` is unchanged (still the pre-fix figures). The only local SQLite snapshot (`archived/cinderhaven-data`) is a pre-re-export copy with a different schema (no `retailer_order_lines`, promotions keyed by `retailer`, 816,903 scan rows vs canon 1,323,569), so it cannot reproduce these figures. **Do not merge to main (auto-deploys to Fly) until Moves 2, 3 and 5 are re-run against cinderhaven-db and the results.db golden is updated;** until then the new Move 3/5 footnotes describe logic the baked figures do not yet reflect.
+
 ## Reversed / Superseded
 
 When a decision is overturned:
