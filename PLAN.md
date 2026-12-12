@@ -103,11 +103,13 @@ Scheduled /improve run on 2026-12-11; review was overdue since 2026-10-21. No in
 - [x] Type Move 5's empty deductions frame so `actual` stays float (no pandas FutureWarning); test locks it
 - [x] Replace CLAUDE.md's stale "PENDING CHANGE" SQLite-to-Postgres note and the wrong results.db/submodule bullets
 - [x] Log Move 2 / Move 3 / Move 5 figure questions and the README headline claim under Needs you (HANDOFF)
+- [x] 2026-12-12 (owner-approved brief, NEEDS-YOU #5-#8): Move 2 sums all SKUs per store-week; Move 3 SKU match + double_funded precedence; Move 5 actual = trade deductions; README "#1 account" sentence cut
+- [ ] Re-run Moves 2, 3, 5 against cinderhaven-db, update the results.db golden, then merge (blocks merge)
 
 ### Out of scope
 
-- Any change that moves a published figure (Move 2 promo-period revenue, Move 3 overlap and attribution, Move 5 accrual definition): owner-class, and verifying needs a live pipeline run.
-- README headline-finding sentence: company story, owner-class.
+- ~~Any change that moves a published figure (Move 2 promo-period revenue, Move 3 overlap and attribution, Move 5 accrual definition): owner-class, and verifying needs a live pipeline run.~~ Brought in 2026-12-12 by owner approval (NEEDS-YOU fix brief).
+- ~~README headline-finding sentence: company story, owner-class.~~ Brought in 2026-12-12, same approval.
 - Adding `python-dotenv` to requirements.txt (dependency change).
 - A gitleaks allowlist for placeholder DSNs (all 10 findings are placeholders).
 

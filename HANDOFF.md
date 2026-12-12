@@ -11,7 +11,8 @@ session end.
 - 2026-12-12 #6 DONE: Move 3 matches billbacks on SKU via order lines; double_funded takes precedence over rate_discrepancy (`aed4d63`, DECISIONS 2026-12-12).
 - 2026-12-12 #7 DONE: Move 5 actual is trade deductions only (promo_billback, slotting); off-invoice residual disclosed in footnotes (`4091249`).
 - 2026-12-12 #8 DONE: README "#1 account is often one of its worst" sentence cut (`65c8f5b`).
-- 2026-12-12 Figures not re-run: no non-production copy of the current data (archived SQLite snapshot predates the re-export). results.db unchanged. **Next:** re-run Moves 2, 3, 5 against cinderhaven-db, update the results.db golden, then merge. Still open from 2026-12-11 #2: Move 3 `DISTINCT ON` picks the attributed promo by `d.amount` (constant per deduction), so `promo_id` is arbitrary.
+- 2026-12-12 ce-code-review (report-only, base origin/main): fixed SKU-match copy (order-level, not same SKU), unclassified-billback disclosure + test, deterministic promo_id tie-break, DECISIONS/PLAN supersede marks, README duckdb note (`e3beeaf` + docs commit). Deferred for owner: rate_discrepancy dollars use whole billback not overage; Move 2 all-SKU revenue makes revenue-per-promo-$ a store-level ratio; ghost rule SKU-level or new bucket; Move 5 B2 subtitle could carry the off-invoice caveat.
+- 2026-12-12 Figures not re-run: no non-production copy of the current data (archived SQLite snapshot predates the re-export). results.db unchanged. **Next:** re-run Moves 2, 3, 5 against cinderhaven-db, update the results.db golden, then merge. Check on the re-run: count promo_billback rows with NULL order_id, and confirm double_funded / rate_discrepancy are still > 0.
 
 ---
 

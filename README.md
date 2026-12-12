@@ -62,6 +62,8 @@ python pipeline/run.py --moves 1 3  # specific moves only
 
 # Run tests
 pytest tests/
+# Move 2/3/5 SQL tests run on in-memory DuckDB and skip without it:
+# pip install duckdb   (optional, not in requirements.txt)
 ```
 
 ### Refreshing the live deployment
