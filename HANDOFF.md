@@ -5,6 +5,26 @@ session end.
 
 ---
 
+## 2026-12-11 (/improve batch): stale docs, Move 5 warning, figure questions logged
+
+**Started from:** /improve overdue since 2026-10-21 (last entry 2026-09-23 audit). Batch run, no owner interview.
+
+**Did:** Branch `claude/improve-2026-12-11`, worktree `C:/Users/mssha/projects/published/trade-spend-leakage-improve-2026-12-11`, from origin/main `224c1e3`. (1) Move 5 typed empty deductions frame: no pandas FutureWarning, figures unchanged, new test `test_actual_and_variance_are_float_when_no_deductions_exist`. (2) CLAUDE.md data-architecture bullets brought up to date. (3) ce-code-review run; one P3 spacing fix applied. The 2026-09-23 gitleaks-hook concern was already fixed by `d74ef6f`.
+
+**State:** Local commits only; not pushed or merged. CI commands green: drift gate clean, golden 4 passed, client-mode 7 passed; full suite 66 passed / 34 skipped (was 65 / 34). gitleaks: 6 history and 4 tree findings, all placeholder DSNs.
+
+**Needs you:**
+1. Move 2 (`pipeline/move2_efficiency.py` `deduped_promo_weeks`): `DISTINCT ON (retailer_id, store_id, week_ending)` keeps one arbitrary SKU row per store-week, but `raw.scan_data` is per SKU. Promo-period revenue and "revenue per promo dollar" are likely understated and non-deterministic. Recommendation: sum `dollars_sold` per (retailer, store, week, sku) over distinct promo weeks, then re-run Move 2. This moves a published figure.
+2. Move 3 (`pipeline/move3_leakage.py`): a billback can be counted in both `double_funded` and `rate_discrepancy` (no exclusion), and `DISTINCT ON` orders by `d.amount` (constant per deduction), so the attributed promo is arbitrary. Billbacks still match by retailer and date window only, no SKU (2026-09-23 audit). Recommendation: make the buckets exclusive and order by promo proximity, then re-run.
+3. Move 5: accrual is rate-card trade on scan revenue, actual is all deductions, so the +$2.6M variance is definitional (2026-09-23 audit, still open). Recommendation: filter actual to trade deduction types, or relabel the section.
+4. README "Why it matters" says the analysis shows a brand's #1 account is often one of its worst after trade spend; DECISIONS 2026-06-29 says no rank flips in this data. Recommendation: reword to the gap-compression finding.
+
+**Others' work found (left alone):** local branches `u19-bootstrap`, `client-mode-2026-08`, `claude/busy-liskov-0ae8c8`; worktree `.claude/worktrees/busy-liskov-0ae8c8` (detached `0d6e038`) inside the shared checkout; remote branches `dashes`, `footer-line-add`. The shared checkout is on `main` at `f5be48b`, behind origin/main `224c1e3`.
+
+**Next:** Owner rules on Needs you 1-4. Then merge this branch (docs + a test + a dtype fix; no deploy-visible change, but main auto-deploys to Fly).
+
+---
+
 ## 2026-12-07 16:47 (wrap): Prompt B wording and display fixes
 
 **Started from:** Prompt B, job 5: the 12.8% bar label was clipped at 375px.

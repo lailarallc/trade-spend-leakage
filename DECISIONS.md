@@ -179,6 +179,17 @@ Each entry:
 - **Scope:** Display layer of the dashboard and the downloadable workbook. Data keys stay real: `results.db` columns, `retailer_id`, and the slopegraph pin key (`customdata`, compared against `results_net_revenue.retailer`) are unchanged, so the real name still travels in the figure JSON but is never rendered. The leakage grid drops `retailer_id` from its row data so sort and filter run on the label. Client mode is untouched (it renders the client's own partners).
 - **Do not:** Render `retailer` or `retailer_id` directly in any new chart, card, tooltip, grid, or workbook cell; pass it through `display_label()`. Do not hardcode label strings; refresh the JSON with `scripts/refresh_canonical.py`. Gate: `scripts/check_retailer_labels.py` on the rendered page text.
 
+### 2026-12-11: Improvement pass calls (batch /improve, recorded for owner review)
+- **Decision:** Leave every figure-moving pipeline question (Move 2 promo-period revenue grain, Move 3 bucket overlap and promo attribution, Move 5 accrual definition) unchanged and list it under Needs you in HANDOFF.
+- **Why:** Each would move a published dashboard or workbook figure, which is the owner's ruling, and verifying a fix needs a live pipeline run against cinderhaven-db, which this pass may not open. Safe default is no change.
+- **Scope:** `pipeline/move2_efficiency.py`, `pipeline/move3_leakage.py`, `pipeline/move5_accrual.py`.
+- **Decision:** Leave the README sentence "the retailer a brand treats as its #1 account is often one of its worst after trade spend" as is and flag it.
+- **Why:** It conflicts with the 2026-06-29 entry (no rank flips in the data), but rewording it changes the project's story, which is owner-class.
+- **Decision:** Do not add a gitleaks allowlist for the placeholder DSNs in README.md, DECISIONS.md and pipeline/db.py.
+- **Why:** All 10 findings (6 history, 4 tree) are placeholders (`user:pass`, `<password>`, `<pass>`). The pre-commit hook scans staged changes only, so they do not block commits. Narrowing a secret scanner is a security-control call better made deliberately than as a drive-by.
+- **Decision:** Do not add `python-dotenv` to requirements.txt even though the live tests import it.
+- **Why:** The batch brief forbids dependency changes; the live tests are skipped without DATABASE_URL, so offline runs are unaffected.
+
 ## Reversed / Superseded
 
 When a decision is overturned:
