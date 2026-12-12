@@ -7,7 +7,14 @@ session end.
 
 ## 2026-12-12 (NEEDS-YOU fix brief): Moves 2/3/5 fixed, README claim cut, figures not re-run
 
-- 2026-12-12 #5 REWORKED: `62982ed` summed every SKU per store-week (Walmart 6.8 -> 87; owner rejected). Move 2 now counts only each promotion's own SKU rows; on the 2026-12-02 backup Walmart is 2.38, Regional Group 0.65. Owner ruling on the new figures needed before publish.
+- 2026-12-12 #5 REWORKED: `62982ed` summed every SKU per store-week (Walmart 6.8 -> 87; owner rejected). Move 2 now counts only each promotion's own SKU rows; on the 2026-12-02 backup Walmart is 2.38, Regional Group 0.65. ACCEPTED by owner 2026-12-12 with all promos counted; `data/results.db` Move 2 table and golden updated. Not published.
+- 2026-12-12 Move 2 copy flags (owner asked: flag, don't rewrite; the measure is total promoted-product sales, not lift). No README or page sentence quotes the old numbers; the page reads them from results.db. Sentences to pass on:
+  1. `app/layout.py` section intro: "The right panel shows revenue generated per promotional dollar invested during promotional periods." -- "generated" and "invested" imply the promo caused the revenue.
+  2. `app/layout.py` footnote: "Revenue per promo dollar: total scan revenue across all stores during promotional periods ÷ total promo cost." -- describes the old method; it is now the promoted product's sales at that retailer's stores in its promo weeks.
+  3. `app/charts.py` right-panel title "Revenue per Promo Dollar Invested" -- "Invested" implies a return.
+  4. `workbook/tab_efficiency.py` B2: "...and revenue generated per promotional dollar." -- "generated" implies lift.
+  5. `workbook/tab_efficiency.py` note: "Revenue per promo dollar: total scan revenue during promotional periods ÷ total promo cost." -- old method; and the column header "Lift Measurable" says lift.
+  Also check: `app/layout.py` intro opener "Not all trade spend is equally productive." frames the right panel as productivity. Planning docs (`docs/brainstorms` R13, `docs/portfolio_project_brief_...md` line 72) say "incremental lift per trade spend dollar"; not shown on the page.
 - 2026-12-12 #6 DONE: Move 3 matches billbacks on SKU via order lines; double_funded takes precedence over rate_discrepancy (`aed4d63`, DECISIONS 2026-12-12).
 - 2026-12-12 #7 DONE: Move 5 actual is trade deductions only (promo_billback, slotting); off-invoice residual disclosed in footnotes (`4091249`).
 - 2026-12-12 #8 DONE: README "#1 account is often one of its worst" sentence cut (`65c8f5b`).
