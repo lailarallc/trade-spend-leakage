@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 from dash import html
 from plotly.subplots import make_subplots
 
-from lailara_palette import LL_CHICAGO_SURFACE
+from lailara_palette import LL_CHICAGO_SURFACE, LL_GRIDLINE, LL_SEPARATOR, LL_SURFACE, LL_TEXT_SEC
 
 from app.labels import display_label
 from app.constants import (
@@ -165,6 +165,27 @@ _LEDGER_CELL_STYLE = {
 }
 
 
+# Ledger columns: (header, alignment). The header text is also each body
+# cell's data-label, which assets/ledger.css shows when the ledger stacks
+# on phones. The first column names the row and carries no label.
+_LEDGER_COLUMNS = [
+    ("Leakage type",   "left"),
+    ("$ Total",        "right"),
+    ("Instances",      "right"),
+    ("Classification", "left"),
+]
+
+# Design-system tokens handed to assets/ledger.css as CSS custom properties,
+# so the stylesheet holds no colour literals.
+_LEDGER_CSS_VARS = {
+    "--ledger-row-rule": LL_SEPARATOR,    # London-88, nearest token to London-90
+    "--ledger-label": LL_TEXT_SEC,        # London-35
+    "--ledger-total-bg": LL_SURFACE,      # London-95
+    "--ledger-total-rule": LL_GRIDLINE,   # London-85
+    "--ledger-sans": FONT_SANS,
+}
+
+
 def leakage_ledger(df: pd.DataFrame, pinned: str | None = None) -> html.Div:
     """Styled summary ledger for the four leakage sub-types.
 
@@ -172,11 +193,10 @@ def leakage_ledger(df: pd.DataFrame, pinned: str | None = None) -> html.Div:
     Click-to-pin: selected row highlights; clicking again dismisses.
     """
     header = html.Tr([
-        html.Th("Leakage type",   style=_LEDGER_HEADER_STYLE),
-        html.Th("$ Total",        style={**_LEDGER_HEADER_STYLE, "textAlign": "right"}),
-        html.Th("Instances",      style={**_LEDGER_HEADER_STYLE, "textAlign": "right"}),
-        html.Th("Classification", style=_LEDGER_HEADER_STYLE),
-    ])
+        html.Th(label, role="columnheader", style={**_LEDGER_HEADER_STYLE, "textAlign": align})
+        for label, align in _LEDGER_COLUMNS
+    ], role="row")
+    labels = [label for label, _ in _LEDGER_COLUMNS]
 
     data_rows = []
     grand_total = 0.0
@@ -202,20 +222,21 @@ def leakage_ledger(df: pd.DataFrame, pinned: str | None = None) -> html.Div:
         data_rows.append(html.Tr(
             id={"type": "leakage-row", "index": ltype},
             n_clicks=0,
+            role="row",
             children=[
-                html.Td(str(row["display_name"]), style={
+                html.Td(str(row["display_name"]), role="cell", style={
                     **_LEDGER_CELL_STYLE,
                     "borderLeft": border_left,
                     "fontWeight": "600" if is_pinned else "400",
                     "cursor": "pointer",
                 }),
-                html.Td(f"${float(row['dollar_total']):,.0f}", style={
+                html.Td(f"${float(row['dollar_total']):,.0f}", role="cell", **{"data-label": labels[1]}, style={
                     **_LEDGER_CELL_STYLE, "textAlign": "right", "cursor": "pointer",
                 }),
-                html.Td(f"{int(row['instance_count']):,}", style={
+                html.Td(f"{int(row['instance_count']):,}", role="cell", **{"data-label": labels[2]}, style={
                     **_LEDGER_CELL_STYLE, "textAlign": "right", "cursor": "pointer",
                 }),
-                html.Td(chip, style={**_LEDGER_CELL_STYLE, "cursor": "pointer"}),
+                html.Td(chip, role="cell", **{"data-label": labels[3]}, style={**_LEDGER_CELL_STYLE, "cursor": "pointer"}),
             ],
             style={"background": bg},
         ))
@@ -223,37 +244,40 @@ def leakage_ledger(df: pd.DataFrame, pinned: str | None = None) -> html.Div:
         grand_total += float(row["dollar_total"])
         grand_count += int(row["instance_count"])
 
-    total_row = html.Tr([
-        html.Td("Total", style={
+    total_row = html.Tr(className="ledger-total", role="row", children=[
+        html.Td("Total", role="cell", style={
             **_LEDGER_CELL_STYLE,
             "fontWeight": "700",
             "borderTop": f"2px solid {INK}",
             "borderLeft": "3px solid transparent",
         }),
-        html.Td(f"${grand_total:,.0f}", style={
+        html.Td(f"${grand_total:,.0f}", role="cell", **{"data-label": labels[1]}, style={
             **_LEDGER_CELL_STYLE,
             "fontWeight": "700",
             "textAlign": "right",
             "borderTop": f"2px solid {INK}",
         }),
-        html.Td(f"{grand_count:,}", style={
+        html.Td(f"{grand_count:,}", role="cell", **{"data-label": labels[2]}, style={
             **_LEDGER_CELL_STYLE,
             "fontWeight": "700",
             "textAlign": "right",
             "borderTop": f"2px solid {INK}",
         }),
-        html.Td("", style={
+        html.Td("", role="cell", style={
             **_LEDGER_CELL_STYLE,
             "borderTop": f"2px solid {INK}",
         }),
     ])
 
     table = html.Table(
-        [html.Thead(header), html.Tbody(data_rows + [total_row])],
+        [html.Thead(header, role="rowgroup"), html.Tbody(data_rows + [total_row], role="rowgroup")],
+        className="ledger",
+        role="table",
         style={"width": "100%", "borderCollapse": "collapse"},
     )
 
-    return html.Div(table, style={"overflowX": "auto"})
+    # ledger.css turns this scroll off at 640px and below, where the ledger stacks.
+    return html.Div(table, className="ledger-wrap", style={"overflowX": "auto", **_LEDGER_CSS_VARS})
 
 
 # ---------------------------------------------------------------------------
