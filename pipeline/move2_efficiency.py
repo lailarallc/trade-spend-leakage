@@ -48,9 +48,10 @@ _DISPLAY_TO_SLUG: dict[str, str] = {v: k for k, v in _SLUG_TO_DISPLAY.items()}
 # ---------------------------------------------------------------------------
 # Postgres query — promo cost + deduplicated promo-period scan revenue
 # ---------------------------------------------------------------------------
-# Uses DISTINCT ON (retailer_id, store_id, week_ending) to avoid
-# double-counting scan revenue when multiple promotions overlap for the
-# same retailer in the same week.
+# Sums scan revenue across all SKUs per (store, week) first, then uses
+# DISTINCT ON (retailer_id, store_id, week_ending) to avoid double-counting
+# that store-week when multiple promotions overlap for the same retailer in
+# the same week.
 # ---------------------------------------------------------------------------
 
 _SQL_PROMO_EFFICIENCY = """
@@ -72,18 +73,28 @@ promo_costs AS (
     WHERE promo_cost IS NOT NULL AND promo_cost > 0
     GROUP BY retailer_id
 ),
+store_week_revenue AS (
+    -- scan_data is one row per (sku, store, week). Sum every SKU first so a
+    -- store-week carries its full revenue, not one arbitrary SKU's row.
+    SELECT
+        store_id,
+        week_ending,
+        SUM(dollars_sold) AS dollars_sold
+    FROM raw.scan_data
+    GROUP BY store_id, week_ending
+),
 deduped_promo_weeks AS (
-    SELECT DISTINCT ON (p.retailer_id, sd.store_id, sd.week_ending)
+    SELECT DISTINCT ON (p.retailer_id, sw.store_id, sw.week_ending)
         p.retailer_id,
-        sd.dollars_sold
+        sw.dollars_sold
     FROM raw.promotions p
     JOIN slug_map sm ON sm.slug = p.retailer_id
     JOIN raw.stores st ON st.chain_name = sm.chain_name
-    JOIN raw.scan_data sd
-        ON  sd.store_id = st.store_id
-        AND sd.week_ending BETWEEN p.start_week AND p.end_week
+    JOIN store_week_revenue sw
+        ON  sw.store_id = st.store_id
+        AND sw.week_ending BETWEEN p.start_week AND p.end_week
     WHERE p.promo_cost IS NOT NULL AND p.promo_cost > 0
-    ORDER BY p.retailer_id, sd.store_id, sd.week_ending
+    ORDER BY p.retailer_id, sw.store_id, sw.week_ending
 ),
 promo_scan AS (
     SELECT

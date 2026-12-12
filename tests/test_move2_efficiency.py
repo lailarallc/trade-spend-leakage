@@ -133,6 +133,66 @@ def test_regional_is_distinct_from_named_retailers():
 
 
 # ---------------------------------------------------------------------------
+# Promo-period revenue grain — the real query, run on DuckDB.
+# scan_data is one row per (sku, store, week); a store-week's revenue is the
+# sum over every SKU, counted once even when two promotions overlap it.
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def promo_source():
+    duckdb = pytest.importorskip("duckdb")
+    from tests.duckdb_source import DuckSource
+
+    src = DuckSource(duckdb)
+    src.load("stores", "store_id TEXT, chain_name TEXT",
+             [("S1", "Kroger"), ("S2", "Kroger")])
+    # Two overlapping Kroger promotions on different SKUs, same two weeks.
+    src.load(
+        "promotions",
+        "promo_id TEXT, sku TEXT, retailer_id TEXT, start_week DATE, "
+        "end_week DATE, promo_cost DECIMAL(10,2), funding_mechanism TEXT",
+        [
+            ("P1", "A", "RET-KROGER", "2025-01-04", "2025-01-11", 10.00, "scan_down"),
+            ("P2", "B", "RET-KROGER", "2025-01-04", "2025-01-11", 5.00, "scan_down"),
+        ],
+    )
+    src.load(
+        "scan_data",
+        "sku TEXT, store_id TEXT, week_ending DATE, dollars_sold DECIMAL(10,2)",
+        [
+            ("A", "S1", "2025-01-04", 100.00),
+            ("B", "S1", "2025-01-04", 50.00),
+            ("A", "S1", "2025-01-11", 10.00),
+            ("B", "S1", "2025-01-11", 20.00),
+            ("A", "S2", "2025-01-04", 7.00),
+            ("A", "S1", "2025-01-18", 999.00),  # outside both promos
+        ],
+    )
+    return src
+
+
+def test_promo_period_revenue_sums_every_sku_when_store_week_has_several(
+    promo_source, net_revenue_db
+):
+    df = compute_efficiency(promo_source, net_revenue_db)
+    row = df[df["retailer"] == "Kroger"].iloc[0]
+    # 150 + 30 + 7: all SKUs per store-week, each store-week once, no 999.
+    assert row["promo_period_revenue"] == pytest.approx(187.0), (
+        "promo-period revenue must sum every SKU row per store-week, "
+        f"got {row['promo_period_revenue']}"
+    )
+
+
+def test_revenue_per_promo_dollar_uses_summed_store_week_revenue(
+    promo_source, net_revenue_db
+):
+    df = compute_efficiency(promo_source, net_revenue_db)
+    row = df[df["retailer"] == "Kroger"].iloc[0]
+    assert row["total_promo_cost"] == pytest.approx(15.0)
+    assert row["revenue_per_promo_dollar"] == pytest.approx(187.0 / 15.0)
+
+
+# ---------------------------------------------------------------------------
 # Live integration
 # ---------------------------------------------------------------------------
 
