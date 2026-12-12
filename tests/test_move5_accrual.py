@@ -15,6 +15,7 @@ Two layers:
 
 import os
 import re
+import warnings
 
 import pandas as pd
 import pytest
@@ -108,8 +109,12 @@ def test_missing_actual_month_defaults_to_zero():
 
 
 def test_actual_and_variance_are_float_when_no_deductions_exist():
+    # Errors on pandas' fillna downcasting FutureWarning, which the untyped
+    # empty deductions frame used to trigger (dtype ended float either way).
     accrued = [{"month": "2024-03-01", "accrued": 55000.0}]
-    df = compute_accrual(_FakeConn(accrued, []))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        df = compute_accrual(_FakeConn(accrued, []))
     assert df["actual"].dtype == float, df.dtypes
     assert df["variance"].dtype == float, df.dtypes
 
