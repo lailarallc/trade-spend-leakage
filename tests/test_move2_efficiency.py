@@ -134,8 +134,9 @@ def test_regional_is_distinct_from_named_retailers():
 
 # ---------------------------------------------------------------------------
 # Promo-period revenue grain — the real query, run on DuckDB.
-# scan_data is one row per (sku, store, week); a store-week's revenue is the
-# sum over every SKU, counted once even when two promotions overlap it.
+# scan_data is one row per (sku, store, week). Each promotion covers one SKU:
+# only that SKU's rows in its promo weeks count, once each even when two
+# promotions on the same SKU overlap. Other SKUs in the store-week do not.
 # ---------------------------------------------------------------------------
 
 @pytest.fixture
@@ -145,7 +146,7 @@ def promo_source():
 
     src = DuckSource(duckdb)
     src.load("stores", "store_id TEXT, chain_name TEXT",
-             [("S1", "Kroger"), ("S2", "Kroger")])
+             [("S1", "Kroger"), ("S2", "Kroger"), ("W1", "Walmart")])
     # Two overlapping Kroger promotions on different SKUs, same two weeks.
     src.load(
         "promotions",
@@ -153,7 +154,14 @@ def promo_source():
         "end_week DATE, promo_cost DECIMAL(10,2), funding_mechanism TEXT",
         [
             ("P1", "A", "RET-KROGER", "2025-01-04", "2025-01-11", 10.00, "scan_down"),
-            ("P2", "B", "RET-KROGER", "2025-01-04", "2025-01-11", 5.00, "scan_down"),
+            # B has its own window: one week, 2025-01-11 only.
+            ("P2", "B", "RET-KROGER", "2025-01-11", "2025-01-11", 5.00, "scan_down"),
+            # Overlaps P1 on the same SKU in week 2025-01-11.
+            ("P3", "A", "RET-KROGER", "2025-01-11", "2025-01-11", 1.00, "scan_down"),
+            # No cost: adds neither cost nor revenue.
+            ("P4", "C", "RET-KROGER", "2025-01-04", "2025-01-04", 0.00, "scan_down"),
+            # Walmart promotes A in the same weeks at its own store.
+            ("P5", "A", "RET-WALMART", "2025-01-04", "2025-01-11", 4.00, "scan_down"),
         ],
     )
     src.load(
@@ -161,35 +169,49 @@ def promo_source():
         "sku TEXT, store_id TEXT, week_ending DATE, dollars_sold DECIMAL(10,2)",
         [
             ("A", "S1", "2025-01-04", 100.00),
-            ("B", "S1", "2025-01-04", 50.00),
+            ("B", "S1", "2025-01-04", 50.00),   # B outside its own window
             ("A", "S1", "2025-01-11", 10.00),
             ("B", "S1", "2025-01-11", 20.00),
+            ("A", "W1", "2025-01-04", 300.00),  # Walmart store: Walmart only
             ("A", "S2", "2025-01-04", 7.00),
-            ("A", "S1", "2025-01-18", 999.00),  # outside both promos
+            ("C", "S1", "2025-01-04", 500.00),  # not promoted
+            ("A", "S1", "2025-01-18", 999.00),  # outside every promo
         ],
     )
     return src
 
 
-def test_promo_period_revenue_sums_every_sku_when_store_week_has_several(
+def test_promo_period_revenue_counts_only_promoted_skus_once(
     promo_source, net_revenue_db
 ):
     df = compute_efficiency(promo_source, net_revenue_db)
     row = df[df["retailer"] == "Kroger"].iloc[0]
-    # 150 + 30 + 7: all SKUs per store-week, each store-week once, no 999.
-    assert row["promo_period_revenue"] == pytest.approx(187.0), (
-        "promo-period revenue must sum every SKU row per store-week, "
+    # A: 100 + 10 + 7 (the overlapping P3 week counted once); B: 20 (its 01-04
+    # row is outside B's window). Not C (500, zero-cost promo), not the week
+    # outside every promo (999), not the Walmart store (300).
+    assert row["promo_period_revenue"] == pytest.approx(137.0), (
+        "promo-period revenue must count each promoted SKU's rows once, "
         f"got {row['promo_period_revenue']}"
     )
 
 
-def test_revenue_per_promo_dollar_uses_summed_store_week_revenue(
+def test_revenue_per_promo_dollar_uses_promoted_sku_revenue(
     promo_source, net_revenue_db
 ):
     df = compute_efficiency(promo_source, net_revenue_db)
     row = df[df["retailer"] == "Kroger"].iloc[0]
-    assert row["total_promo_cost"] == pytest.approx(15.0)
-    assert row["revenue_per_promo_dollar"] == pytest.approx(187.0 / 15.0)
+    assert row["total_promo_cost"] == pytest.approx(16.0)
+    assert row["revenue_per_promo_dollar"] == pytest.approx(137.0 / 16.0)
+
+
+def test_each_retailer_counts_only_its_own_stores(promo_source, net_revenue_db):
+    net_revenue_db.execute(
+        "INSERT INTO results_net_revenue VALUES (?,?,?,?,?)",
+        ("Walmart", 1000.0, 100.0, 900.0, 0.9),
+    )
+    df = compute_efficiency(promo_source, net_revenue_db).set_index("retailer")
+    assert df.loc["Walmart", "promo_period_revenue"] == pytest.approx(300.0)
+    assert df.loc["Walmart", "total_promo_cost"] == pytest.approx(4.0)
 
 
 # ---------------------------------------------------------------------------

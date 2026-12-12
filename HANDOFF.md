@@ -7,7 +7,7 @@ session end.
 
 ## 2026-12-12 (NEEDS-YOU fix brief): Moves 2/3/5 fixed, README claim cut, figures not re-run
 
-- 2026-12-12 #5 DONE: Move 2 sums every SKU per store-week before deduping promo weeks (`62982ed`).
+- 2026-12-12 #5 REWORKED: `62982ed` summed every SKU per store-week (Walmart 6.8 -> 87; owner rejected). Move 2 now counts only each promotion's own SKU rows; on the 2026-12-02 backup Walmart is 2.38, Regional Group 0.65. Owner ruling on the new figures needed before publish.
 - 2026-12-12 #6 DONE: Move 3 matches billbacks on SKU via order lines; double_funded takes precedence over rate_discrepancy (`aed4d63`, DECISIONS 2026-12-12).
 - 2026-12-12 #7 DONE: Move 5 actual is trade deductions only (promo_billback, slotting); off-invoice residual disclosed in footnotes (`4091249`).
 - 2026-12-12 #8 DONE: README "#1 account is often one of its worst" sentence cut (`65c8f5b`).
@@ -25,7 +25,7 @@ session end.
 **State:** Local commits only; not pushed or merged. CI commands green: drift gate clean, golden 4 passed, client-mode 7 passed; full suite 66 passed / 34 skipped (was 65 / 34). gitleaks: 6 history and 4 tree findings, all placeholder DSNs.
 
 **Needs you:**
-1. Move 2 (`pipeline/move2_efficiency.py` `deduped_promo_weeks`): `DISTINCT ON (retailer_id, store_id, week_ending)` keeps one arbitrary SKU row per store-week, but `raw.scan_data` is per SKU. Promo-period revenue and "revenue per promo dollar" are likely understated and non-deterministic. Recommendation: sum `dollars_sold` per (retailer, store, week, sku) over distinct promo weeks, then re-run Move 2. This moves a published figure.
+1. ~~Move 2 (`pipeline/move2_efficiency.py` `deduped_promo_weeks`): `DISTINCT ON (retailer_id, store_id, week_ending)` keeps one arbitrary SKU row per store-week, but `raw.scan_data` is per SKU. Promo-period revenue and "revenue per promo dollar" are likely understated and non-deterministic. Recommendation: sum `dollars_sold` per (retailer, store, week, sku) over distinct promo weeks, then re-run Move 2. This moves a published figure.~~ Fixed 2026-12-12 (see top entry).
 2. Move 3 (`pipeline/move3_leakage.py`): a billback can be counted in both `double_funded` and `rate_discrepancy` (no exclusion), and `DISTINCT ON` orders by `d.amount` (constant per deduction), so the attributed promo is arbitrary. Billbacks still match by retailer and date window only, no SKU (2026-09-23 audit). Recommendation: make the buckets exclusive and order by promo proximity, then re-run.
 3. Move 5: accrual is rate-card trade on scan revenue, actual is all deductions, so the net variance (+$2.79M in the committed results.db: $3.18M accrued vs $0.39M actual) is definitional (2026-09-23 audit, still open). Recommendation: filter actual to trade deduction types, or relabel the section.
 4. README "Why it matters" says the analysis shows a brand's #1 account is often one of its worst after trade spend; DECISIONS 2026-06-29 says no rank flips in this data. Recommendation: reword to the gap-compression finding.

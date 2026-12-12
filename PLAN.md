@@ -103,7 +103,7 @@ Scheduled /improve run on 2026-12-11; review was overdue since 2026-10-21. No in
 - [x] Type Move 5's empty deductions frame so `actual` stays float (no pandas FutureWarning); test locks it
 - [x] Replace CLAUDE.md's stale "PENDING CHANGE" SQLite-to-Postgres note and the wrong results.db/submodule bullets
 - [x] Log Move 2 / Move 3 / Move 5 figure questions and the README headline claim under Needs you (HANDOFF)
-- [x] 2026-12-12 (owner-approved brief, NEEDS-YOU #5-#8): Move 2 sums all SKUs per store-week; Move 3 SKU match + double_funded precedence; Move 5 actual = trade deductions; README "#1 account" sentence cut
+- [x] 2026-12-12 (owner-approved brief, NEEDS-YOU #5-#8): Move 2 counts only each promotion's own SKU rows (reworked 2026-12-12 after the all-SKU sum was rejected; owner ruling on the new figures pending); Move 3 SKU match + double_funded precedence; Move 5 actual = trade deductions; README "#1 account" sentence cut
 - [ ] Re-run Moves 2, 3, 5 against cinderhaven-db, update the results.db golden, then merge (blocks merge)
 
 ### Out of scope

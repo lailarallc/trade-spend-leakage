@@ -3,10 +3,12 @@
 Per retailer, computes:
   (a) structural trade spend as % of gross revenue — from results_net_revenue
       (already written by Move 1)
-  (b) revenue per promo dollar — promo-period scan revenue ÷ total promo cost
-      from raw.promotions × raw.scan_data. Deduplicates overlapping promo weeks
-      so revenue is not double-counted. Retailers with no promo cost data are
-      flagged lift_measurable=False.
+  (b) revenue per promo dollar — the promoted SKUs' scan revenue during their
+      promo weeks ÷ total promo cost, from raw.promotions × raw.scan_data.
+      Each promotion covers one SKU, so only that SKU's rows count. A
+      (SKU, store, week) is counted once even when two promotions on the same
+      SKU overlap. Retailers with no promo cost data are flagged
+      lift_measurable=False.
 
 Writes results_trade_efficiency to results.db.
 
@@ -48,10 +50,12 @@ _DISPLAY_TO_SLUG: dict[str, str] = {v: k for k, v in _SLUG_TO_DISPLAY.items()}
 # ---------------------------------------------------------------------------
 # Postgres query — promo cost + deduplicated promo-period scan revenue
 # ---------------------------------------------------------------------------
-# Sums scan revenue across all SKUs per (store, week) first, then uses
-# DISTINCT ON (retailer_id, store_id, week_ending) to avoid double-counting
-# that store-week when multiple promotions overlap for the same retailer in
-# the same week.
+# raw.promotions is one row per promoted SKU, and raw.scan_data is one row per
+# (sku, store, week). Promo-period revenue is the promoted SKU's own scan rows
+# at the retailer's stores during the promo weeks, summed across the promoted
+# SKUs. DISTINCT ON (retailer_id, sku, store_id, week_ending) counts a row once
+# when two promotions on the same SKU overlap. Non-promoted SKUs in the same
+# store-week do not count (DECISIONS 2026-12-12, Move 2 rework).
 # ---------------------------------------------------------------------------
 
 _SQL_PROMO_EFFICIENCY = """
@@ -73,28 +77,19 @@ promo_costs AS (
     WHERE promo_cost IS NOT NULL AND promo_cost > 0
     GROUP BY retailer_id
 ),
-store_week_revenue AS (
-    -- scan_data is one row per (sku, store, week). Sum every SKU first so a
-    -- store-week carries its full revenue, not one arbitrary SKU's row.
-    SELECT
-        store_id,
-        week_ending,
-        SUM(dollars_sold) AS dollars_sold
-    FROM raw.scan_data
-    GROUP BY store_id, week_ending
-),
 deduped_promo_weeks AS (
-    SELECT DISTINCT ON (p.retailer_id, sw.store_id, sw.week_ending)
+    SELECT DISTINCT ON (p.retailer_id, sd.sku, sd.store_id, sd.week_ending)
         p.retailer_id,
-        sw.dollars_sold
+        sd.dollars_sold
     FROM raw.promotions p
     JOIN slug_map sm ON sm.slug = p.retailer_id
     JOIN raw.stores st ON st.chain_name = sm.chain_name
-    JOIN store_week_revenue sw
-        ON  sw.store_id = st.store_id
-        AND sw.week_ending BETWEEN p.start_week AND p.end_week
+    JOIN raw.scan_data sd
+        ON  sd.store_id = st.store_id
+        AND sd.sku = p.sku
+        AND sd.week_ending BETWEEN p.start_week AND p.end_week
     WHERE p.promo_cost IS NOT NULL AND p.promo_cost > 0
-    ORDER BY p.retailer_id, sw.store_id, sw.week_ending
+    ORDER BY p.retailer_id, sd.sku, sd.store_id, sd.week_ending
 ),
 promo_scan AS (
     SELECT
