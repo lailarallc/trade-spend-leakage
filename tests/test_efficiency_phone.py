@@ -36,7 +36,12 @@ def test_phone_chart_wrapper_has_no_min_width():
     from app.layout import _section_efficiency
 
     section = _section_efficiency(DF)
-    phone = [c for c in section.children if getattr(c, "className", None) == "chart-phone"]
+    swap = [c for c in section.children if getattr(c, "className", None) == "chart-swap"]
+    assert len(swap) == 1
+    wide = [c for c in swap[0].children if c.className == "chart-wide"]
+    # No sideways-scroll box at any width (owner ruling, 2026-12-12).
+    assert "overflowX" not in (getattr(wide[0], "style", None) or {})
+    phone = [c for c in swap[0].children if c.className == "chart-phone"]
     assert len(phone) == 1
     style = getattr(phone[0], "style", None) or {}
     assert "minWidth" not in style and "overflowX" not in style

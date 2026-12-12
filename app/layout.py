@@ -238,30 +238,32 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
 
     chart_content: list = []
     if fig is not None:
-        # The retailer labels take ~130px of the y-axis, so side by side each
-        # panel is ~50px at phone width and the outside bar labels run under
-        # the right panel. Above 640px the side-by-side chart keeps a 760px
-        # minimum (tablets scroll it). At 640px and below assets/charts.css
-        # swaps it for the stacked phone version, which fits the column: a
-        # chart never scrolls sideways on a phone (design system, 2026-12-11).
-        chart_content.append(html.Div(
-            dcc.Graph(
-                id="efficiency-chart",
-                figure=fig,
-                config={"displayModeBar": False},
-                style={"minWidth": "760px"},
+        # The retailer labels take ~130px of the y-axis, so side by side the
+        # chart needs 760px: narrower, each panel shrinks to ~50px and the
+        # outside bar labels run under the second panel. assets/charts.css
+        # shows the side-by-side chart when its container is 760px or wider
+        # and the stacked version below that, so the chart fits its container
+        # at every width and never scrolls sideways (owner rulings 2026-12-11
+        # and 2026-12-12).
+        chart_content.append(html.Div([
+            html.Div(
+                dcc.Graph(
+                    id="efficiency-chart",
+                    figure=fig,
+                    config={"displayModeBar": False},
+                    style={"minWidth": "760px"},
+                ),
+                className="chart-wide",
             ),
-            className="chart-wide",
-            style={"overflowX": "auto", "WebkitOverflowScrolling": "touch"},
-        ))
-        chart_content.append(html.Div(
-            dcc.Graph(
-                id="efficiency-chart-phone",
-                figure=efficiency_chart(df, phone=True),
-                config={"displayModeBar": False},
+            html.Div(
+                dcc.Graph(
+                    id="efficiency-chart-phone",
+                    figure=efficiency_chart(df, phone=True),
+                    config={"displayModeBar": False},
+                ),
+                className="chart-phone",
             ),
-            className="chart-phone",
-        ))
+        ], className="chart-swap"))
     else:
         chart_content.append(html.P(
             "No efficiency data. Run the pipeline first: python pipeline/run.py --moves 2",
@@ -287,10 +289,10 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
         ], style={"marginBottom": "10px"}),
 
         html.P(
-            "Not all trade spend is equally productive. The left panel shows "
+            "Not all trade spend is equally productive. The first panel shows "
             "each retailer's total trade spend as a share of gross revenue: "
             "structural rate-card discounts plus every operational deduction "
-            "taken before a dollar reaches the bottom line. The right panel shows "
+            "taken before a dollar reaches the bottom line. The second panel shows "
             "revenue generated per promotional dollar invested during promotional "
             "periods.",
             style={

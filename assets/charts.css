@@ -1,17 +1,23 @@
 /*
- * charts.css: phone versions of wide charts.
+ * charts.css: charts that fit their container at every width.
  *
- * A chart never scrolls sideways at 640px and below (owner ruling,
- * 2026-12-11; design system, Responsive Behavior). Where a chart is too wide
- * for a phone column, the layout renders two versions of the same figure:
- * .chart-wide (the desktop chart) and .chart-phone (redrawn to fit, same
- * data). This file shows exactly one of them.
+ * A chart never scrolls sideways (owner rulings, 2026-12-11 for 640px and
+ * below, 2026-12-12 for every width). Where a chart needs more room than its
+ * container gives, the layout renders two versions of the same figure inside
+ * a .chart-swap container: .chart-wide (the full chart) and .chart-phone
+ * (redrawn to fit, same data). This file shows exactly one of them, chosen
+ * by the container's own width, not the viewport's.
  */
+.chart-swap {
+  container-type: inline-size;
+}
+
 .chart-phone {
   display: none;
 }
 
-@media (max-width: 640px) {
+/* The efficiency chart needs 760px side by side (app/layout.py). */
+@container (max-width: 759.98px) {
   .chart-wide {
     display: none;
   }
