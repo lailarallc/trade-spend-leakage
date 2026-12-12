@@ -37,9 +37,7 @@ COGS, yet it is managed across disconnected systems — promo calendars in
 spreadsheets, deductions in the ERP, POS data in retailer portals. Nobody
 reconciles them, so double-funded promotions and unearned deductions go
 undetected, and retailer rankings are based on gross revenue rather than what
-each account actually nets. The headline finding this analysis produces: the
-retailer a brand treats as its #1 account is often one of its worst after
-trade spend.
+each account actually nets.
 
 ## Quick start
 
