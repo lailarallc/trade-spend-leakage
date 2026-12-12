@@ -61,7 +61,7 @@ def build_accrual(ws: Worksheet, db_path: Path, built_date=None) -> None:
 
     ws.merge_cells("B2:E2")
     ws["B2"] = (
-        "Monthly accrued trade spend (rate card × scan revenue) versus actual deductions. "
+        "Monthly accrued trade spend (rate card × scan revenue) versus actual trade deductions. "
         "Positive variance = accrued more than was taken (under-billed). "
         "Negative = over-billed against accrual."
     )
@@ -171,7 +171,9 @@ def build_accrual(ws: Worksheet, db_path: Path, built_date=None) -> None:
         value=(
             "Accrued: " + (f"trailing-{months}-month " if months else "trailing ")
             + "scan revenue × structural rate card (sku_costs) per channel. "
-            "Actual: all deductions recorded in retailer_deductions, grouped by month."
+            "Actual: trade deductions (promo billbacks, slotting) in retailer_deductions, "
+            "grouped by month; operational deductions excluded. Off-invoice allowances "
+            "are taken in the invoice price, so they appear in accrued only."
         ),
     )
     note.font = FONT_SMALL

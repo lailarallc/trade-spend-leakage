@@ -5,8 +5,13 @@ For each of the last 12 months, computes:
   * accrued  — implied trade spend from structural rate card (sku_costs) ×
                monthly gross scan revenue. Same rate-assignment logic as Move 1.
 
-  * actual   — total deductions taken (all types) from raw.retailer_deductions,
-               grouped by month.
+  * actual   — trade deductions taken (promo_billback, slotting) from
+               raw.retailer_deductions, grouped by month. Operational
+               deductions (short ship, fines, spoilage, damaged, late
+               delivery, pricing errors) are not trade spend and are excluded,
+               matching Move 1's split (DECISIONS 2026-06-29). Off-invoice
+               allowances are taken in the invoice price, not as deductions,
+               so they sit in accrued with no counterpart in actual.
 
   * variance — accrued − actual.
                Positive: accrued more than was actually taken (under-billed).
@@ -77,7 +82,9 @@ ORDER BY mr.month
 """
 
 # ---------------------------------------------------------------------------
-# SQL — monthly actual deductions (all types, trailing 365 days)
+# SQL — monthly actual trade deductions (trailing 365 days)
+# Only the trade types the rate card funds, the complement of Move 1's
+# operational add-on (move1_net_revenue.py excludes exactly these two).
 # ---------------------------------------------------------------------------
 
 _SQL_ACTUAL = """
@@ -93,6 +100,7 @@ SELECT
 FROM raw.retailer_deductions d
 WHERE d.deduction_date >= (SELECT start_week FROM trailing_bounds)
   AND d.deduction_date <= (SELECT max_week  FROM trailing_bounds)
+  AND d.deduction_type IN ('promo_billback', 'slotting')
 GROUP BY DATE_TRUNC('month', d.deduction_date)
 ORDER BY month
 """

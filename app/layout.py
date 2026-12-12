@@ -497,8 +497,8 @@ def _section_accrual(df: pd.DataFrame) -> html.Div:
 
         html.P(
             "Each month, the rate card implies a specific trade spend accrual. "
-            "This chart compares that expected amount against what retailers "
-            "actually deducted. A persistent gap, in either direction, signals "
+            "This chart compares that expected amount against the trade deductions "
+            "retailers actually took. A persistent gap, in either direction, signals "
             "a mismatch between contracted terms and execution.",
             style={
                 "fontFamily": FONT_SANS,
@@ -514,13 +514,14 @@ def _section_accrual(df: pd.DataFrame) -> html.Div:
 
         footnote(
             "Accrued trade spend: " + accrued_window + "scan revenue × structural "
-            "rate card per channel (sku_costs). Actual: all deductions recorded in "
-            "retailer_deductions, grouped by month. Includes operational charges "
-            "(label fines, spoilage, damaged goods, delivery penalties) in addition "
-            "to trade-specific deductions (promo billbacks, slotting). Variance "
-            "reflects total cash outflows vs. accrued trade spend, not a pure "
-            "trade-for-trade comparison. Positive variance = accrued more than was "
-            "taken. Dashed line shows monthly variance on secondary axis."
+            "rate card per channel (sku_costs). Actual: trade deductions (promo "
+            "billbacks, slotting) recorded in retailer_deductions, grouped by month. "
+            "Operational charges (label fines, spoilage, damaged goods, delivery "
+            "penalties, pricing errors) are not trade spend and are excluded. "
+            "Off-invoice allowances are taken in the invoice price rather than as "
+            "deductions, so they sit in accrued with no counterpart in actual. "
+            "Positive variance = accrued more than was taken. Dashed line shows "
+            "monthly variance on secondary axis."
         ),
     ], id="section-accrual", style={"marginBottom": SECTION_GAP})
 
