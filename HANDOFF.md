@@ -359,3 +359,15 @@ Phase 1 — run /clarify next.
 **Next:** `/ce:work` U8 — `Dockerfile` + `fly.toml` + `run.py`. Follow `retail-velocity-decision-tool/Dockerfile` exactly. Bake `results.db` into the image at build time (no live DB at runtime). `internal_port = 8050`, always-on service. Read the reference Dockerfile before writing.
 
 ---
+
+## 2026-12-12 17:35
+
+**What changed:** Efficiency chart fits its container at every width (PR #7, merged 62666fd): stacked panels below a 760px container; copy says first/second panel.
+
+**Why:** Owner rulings 2026-12-11 and 2026-12-12: a chart never scrolls sideways at any width; the design-system rule now says so (lailara-design-system#2, merged d595d8c).
+
+**State:** Live on Fly v54, both machines; live check passed at 375, 700 and 1440 (page equals viewport, no scrollers). 1440 chart byte-identical to before. Only the instances AG Grid scrolls (kept by ruling).
+
+**Next:** Nothing open for charts here. Next: the workbook's hardcoded window labels (DECISIONS "Still open").
+
+---
