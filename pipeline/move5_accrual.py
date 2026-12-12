@@ -127,7 +127,12 @@ def compute_accrual(source) -> pd.DataFrame:
         df_actual["month"] = df_actual["month"].astype(str)
         df_actual["actual"] = pd.to_numeric(df_actual["actual"], errors="coerce").astype(float)
     else:
-        df_actual = pd.DataFrame(columns=["month", "actual"])
+        # Typed empty frame: an untyped one leaves "actual" as object dtype after
+        # the merge, so fillna silently downcasts (pandas FutureWarning).
+        df_actual = pd.DataFrame({
+            "month": pd.Series(dtype=str),
+            "actual": pd.Series(dtype=float),
+        })
 
     df = df_accrued.merge(df_actual, on="month", how="left")
     df["actual"] = df["actual"].fillna(0.0)

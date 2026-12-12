@@ -106,6 +106,13 @@ def test_missing_actual_month_defaults_to_zero():
     assert row["variance"] == pytest.approx(55000.0)
 
 
+
+def test_actual_and_variance_are_float_when_no_deductions_exist():
+    accrued = [{"month": "2024-03-01", "accrued": 55000.0}]
+    df = compute_accrual(_FakeConn(accrued, []))
+    assert df["actual"].dtype == float, df.dtypes
+    assert df["variance"].dtype == float, df.dtypes
+
 def test_only_last_twelve_months_are_kept():
     accrued = [
         {"month": f"2024-{m:02d}-01", "accrued": 1000.0 * m}
