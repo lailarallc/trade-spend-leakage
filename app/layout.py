@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 from dash import dcc, html
 
-from app.charts import accrual_chart, bump_chart, efficiency_chart, leakage_ledger, promo_roi_chart
+from app.charts import bump_chart, efficiency_chart, leakage_ledger, promo_roi_chart
 from app.components import footnote
 from app.labels import display_label
 from app.constants import (
@@ -26,7 +26,6 @@ from app.constants import (
     TEXT_SECONDARY,
 )
 from app.db import (
-    get_accrual,
     get_net_revenue,
     get_net_revenue_window_weeks,
     get_leakage_summary,
@@ -459,27 +458,23 @@ def _section_promo_roi(df: pd.DataFrame) -> html.Div:
 # Move 5 — Accrual Reconciliation
 # ---------------------------------------------------------------------------
 
-def _section_accrual(df: pd.DataFrame) -> html.Div:
-    fig = accrual_chart(df) if not df.empty else None
+ACCRUAL_WITHDRAWN_INTRO = (
+    "This section compares the trade a brand expects to pay under its rate card with "
+    "the trade retailers take. It is withdrawn until version 2.0 of the Cinderhaven "
+    "data model, due in early 2027. In the current data the rate card and the retailer "
+    "invoices are not built on the same sales, so a gap between them would describe "
+    "how the data was generated and say nothing about how trade was managed."
+)
 
-    # Month span is the number of monthly rows the pipeline actually produced
-    # (results_accrual), not a hardcoded "12" — a shorter reseed shows fewer.
-    months = len(df) if not df.empty else None
-    accrued_window = f"trailing-{months}-month " if months else "trailing "
+ACCRUAL_WITHDRAWN_FOOTNOTE = (
+    "In version 2.0, trade accrues at the rate card on invoiced sales, and retailer "
+    "settlements are measured against it."
+)
 
-    chart_content: list = []
-    if fig is not None:
-        chart_content.append(dcc.Graph(
-            id="accrual-chart",
-            figure=fig,
-            config={"displayModeBar": False},
-        ))
-    else:
-        chart_content.append(html.P(
-            "No accrual data. Run the pipeline first: python pipeline/run.py --moves 5",
-            style={"fontFamily": FONT_SANS, "fontSize": "14px", "color": TEXT_SECONDARY},
-        ))
 
+def _section_accrual() -> html.Div:
+    # Withdrawn until data model v2.0 (owner, 2026-12-12, Option A; DECISIONS
+    # 2026-12-12): intro and footnote only, no chart and no figures.
     return html.Div([
         html.Div([
             html.Span("05", style={
@@ -499,10 +494,7 @@ def _section_accrual(df: pd.DataFrame) -> html.Div:
         ], style={"marginBottom": "10px"}),
 
         html.P(
-            "Each month, the rate card implies a specific trade spend accrual. "
-            "This chart compares that expected amount against the trade deductions "
-            "retailers actually took. A persistent gap, in either direction, signals "
-            "a mismatch between contracted terms and execution.",
+            ACCRUAL_WITHDRAWN_INTRO,
             style={
                 "fontFamily": FONT_SANS,
                 "fontSize": "17px",
@@ -513,19 +505,7 @@ def _section_accrual(df: pd.DataFrame) -> html.Div:
             },
         ),
 
-        *chart_content,
-
-        footnote(
-            "Accrued trade spend: " + accrued_window + "scan revenue × structural "
-            "rate card per channel (sku_costs). Actual: trade deductions (promo "
-            "billbacks, slotting) recorded in retailer_deductions, grouped by month. "
-            "Operational charges (label fines, spoilage, damaged goods, delivery "
-            "penalties, pricing errors) are not trade spend and are excluded. "
-            "Off-invoice allowances are taken in the invoice price rather than as "
-            "deductions, so they sit in accrued with no counterpart in actual. "
-            "Positive variance = accrued more than was taken. Dashed line shows "
-            "monthly variance on secondary axis."
-        ),
+        footnote(ACCRUAL_WITHDRAWN_FOOTNOTE),
     ], id="section-accrual", style={"marginBottom": SECTION_GAP})
 
 
@@ -553,7 +533,6 @@ def create_layout() -> html.Div:
         "promo_revenue", "promo_weeks", "incremental_revenue",
         "incremental_margin", "is_money_losing",
     ])
-    _EMPTY_ACCRUAL = pd.DataFrame(columns=["month", "accrued", "actual", "variance"])
 
     try:
         df_net = get_net_revenue()
@@ -574,10 +553,6 @@ def create_layout() -> html.Div:
     if df_promo_roi.empty:
         df_promo_roi = _EMPTY_PROMO_ROI
 
-    df_accrual = get_accrual()
-    if df_accrual.empty:
-        df_accrual = _EMPTY_ACCRUAL
-
     return html.Div([
         dcc.Store(id="bump-pin-store", data=None),
         dcc.Store(id="leakage-pin-store", data=None),
@@ -588,7 +563,7 @@ def create_layout() -> html.Div:
             _section_efficiency(df_efficiency, window_weeks),
             _section_leakage(df_leakage),
             _section_promo_roi(df_promo_roi),
-            _section_accrual(df_accrual),
+            _section_accrual(),
             html.P([
                 "Built by ",
                 html.A("Lailara LLC", href="https://lailarallc.com",

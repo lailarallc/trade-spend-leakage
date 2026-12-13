@@ -221,6 +221,14 @@ Each entry:
 - **Scope:** `pipeline/move5_accrual.py`, `tests/test_move5_accrual.py`.
 - **Do not:** compare the rate card to deduction lines alone; the allowance is where most of the trade is taken.
 
+### 2026-12-12 — Move 5 withdrawn until data model v2.0 (owner, Option A)
+
+- **Decision (owner, 2026-12-12).** Move 5 (Accrual Reconciliation) is withdrawn from the dashboard, the workbook and the README until version 2.0 of the Cinderhaven data model (due early 2027). The page section keeps its heading and prints the owner's intro and footnote; the workbook tab prints its title, the owner's notice and the build date; the Summary block is one line. Wording is the owner's, verbatim (chat review of 2026-12-12).
+- **Why.** In the current data the retailer invoices are each month's ordered value, and orders are drawn at random with fixed per-retailer weights, never from scan data (`generation/seed_retailer.py:95-96, :328`). Invoice ÷ (scanned units × wholesale) runs 0.62 (Costco) to 2.12 (Regional) in the trailing 52 weeks. Any accrued-vs-actual gap therefore describes the generator, not trade management: +$1,420,705 on the scan base is built in, and −$102,646 on the invoice base rests on the generator's definition, which the signed v2.0 A4.14 contradicts (billbacks inside the rate card).
+- **What stays.** `pipeline/move5_accrual.py` and `results_accrual` are unchanged, so `data/results.db` and its golden SHA do not move; the workbook Summary callout still reads its month span from `results_accrual`. `accrual_chart` and `get_accrual` were removed as dead; git history has them for v2.0.
+- **Supersedes** the presentation in the entry above ("Move 5 actual adds the remittance trade allowance"); that entry's owner ruling is no longer needed. The base question is settled by signed v2.0 doctrine (A4.14 / A4.15 in `cinderhaven-data-realism`), implemented in U9.
+- **Do not** restore a Move 5 gap, chart or total before U9's invoice-based data exists, whichever base it uses.
+
 ## Reversed / Superseded
 
 When a decision is overturned:
