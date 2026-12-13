@@ -17,7 +17,7 @@ database:
 2. **Efficiency** — trade spend efficiency by retailer and product line
 3. **Leakage** — double-funded, phantom, and rate-discrepancy findings with
    specific dollar amounts and instances
-4. **Promo ROI** — which promotions paid back and which didn't
+4. **Promo ROI**: withdrawn until version 2.0 of the data model
 5. **Accrual**: withdrawn until version 2.0 of the data model
 
 Dual delivery on top of that pipeline:

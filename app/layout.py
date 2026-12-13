@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 from dash import dcc, html
 
-from app.charts import bump_chart, efficiency_chart, leakage_ledger, promo_roi_chart
+from app.charts import bump_chart, efficiency_chart, leakage_ledger
 from app.components import footnote
 from app.labels import display_label
 from app.constants import (
@@ -30,7 +30,6 @@ from app.db import (
     get_net_revenue_window_weeks,
     get_leakage_summary,
     get_trade_efficiency,
-    get_promo_roi,
 )
 
 
@@ -39,23 +38,18 @@ from app.db import (
 # ---------------------------------------------------------------------------
 
 
-def _leakage_headline() -> str:
-    """Finding-first header line, derived from results.db at startup."""
-    try:
-        df = get_leakage_summary()
-        total = float(df["dollar_total"].sum())
-        n = int(df["instance_count"].sum())
-        return (
-            f"${total:,.0f} of trade-spend leakage found across {n:,} instances "
-            f"(2023-2025): double-funded promos, ghost promos, rate errors, and "
-            f"unauthorized deductions. Below: what it costs, and which retailers "
-            f"actually pay after it."
-        )
-    except Exception:
-        return (
-            "Find the money leaking out of promotions, then rerank retailers "
-            "by what they actually pay."
-        )
+# Owner wording, 2026-12-12 (DECISIONS 2026-12-12): the demo data's promotions,
+# orders and deductions are drawn independently of sales, so the page presents
+# checks, not findings.
+PAGE_HEADLINE = "Checks for trade-spend leakage, shown on synthetic data"
+
+DATA_NOTE = (
+    "About this data: Cinderhaven is a synthetic dataset. In its current version, "
+    "promotions, orders and deductions are generated independently of sales. The "
+    "sections below show how each check works. Their dollar figures are not findings "
+    "about trade performance. Version 2.0 of the data model, due in early 2027, ties "
+    "promotions and deductions to sales."
+)
 
 
 def _brand_header() -> html.Div:
@@ -92,7 +86,7 @@ def _brand_header() -> html.Div:
             "marginTop": "2px",
         }),
         html.P(
-            _leakage_headline(),
+            PAGE_HEADLINE,
             style={
                 "fontFamily": FONT_SANS,
                 "fontSize": "16px",
@@ -100,6 +94,19 @@ def _brand_header() -> html.Div:
                 "lineHeight": "1.5",
                 "maxWidth": "620px",
                 "marginTop": "14px",
+                "marginBottom": "0",
+            },
+        ),
+        html.P(
+            DATA_NOTE,
+            id="data-note",
+            style={
+                "fontFamily": FONT_SANS,
+                "fontSize": "14px",
+                "color": TEXT_SECONDARY,
+                "lineHeight": "1.5",
+                "maxWidth": "620px",
+                "marginTop": "10px",
                 "marginBottom": "0",
             },
         ),
@@ -312,8 +319,7 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
             "as computed in Move 1. Counts scan sales of the promoted product only, "
             "at that retailer's stores, in the weeks the promotion ran. This is total "
             "sales in those weeks, not the extra sales the promotion caused. "
-            "Overlapping promo weeks are counted once. "
-            "See Move 4 for incremental lift."
+            "Overlapping promo weeks are counted once."
         ),
     ], id="section-efficiency", style={"marginBottom": SECTION_GAP})
 
@@ -382,29 +388,16 @@ def _section_leakage(df_summary: pd.DataFrame) -> html.Div:
 # Move 4 — Promotional ROI
 # ---------------------------------------------------------------------------
 
-def _section_promo_roi(df: pd.DataFrame) -> html.Div:
-    fig = promo_roi_chart(df) if not df.empty else None
+PROMO_ROI_WITHDRAWN_NOTICE = (
+    "This section measures the extra sales a promotion produced. It is withdrawn until "
+    "version 2.0 of the Cinderhaven data model, due in early 2027. In the current data, "
+    "sales do not respond to promotions, so there is no promotion effect to measure."
+)
 
-    chart_content: list = []
-    if fig is not None:
-        chart_content.extend([
-            # Pinned callout card (hidden until a point is clicked)
-            html.Div(id="promo-roi-callout", style={"display": "none"}),
-            dcc.Graph(
-                id="promo-roi-chart",
-                figure=fig,
-                config={"displayModeBar": False},
-            ),
-        ])
-    else:
-        chart_content.append(html.P(
-            "No promo ROI data. Run the pipeline first: python pipeline/run.py --moves 4",
-            style={"fontFamily": FONT_SANS, "fontSize": "14px", "color": TEXT_SECONDARY},
-        ))
 
-    measurable = int(df["has_sufficient_baseline"].sum()) if not df.empty else 0
-    total = len(df) if not df.empty else 0
-
+def _section_promo_roi() -> html.Div:
+    # Withdrawn until data model v2.0 (owner, 2026-12-12; DECISIONS 2026-12-12):
+    # notice only, no chart and no figures.
     return html.Div([
         html.Div([
             html.Span("04", style={
@@ -424,10 +417,7 @@ def _section_promo_roi(df: pd.DataFrame) -> html.Div:
         ], style={"marginBottom": "10px"}),
 
         html.P(
-            "Promotions above the break-even line returned more in scan revenue "
-            "than they cost. Promotions below the line lost money, candidates "
-            "for reallocation into higher-performing events. Click a point to see "
-            "the detail.",
+            PROMO_ROI_WITHDRAWN_NOTICE,
             style={
                 "fontFamily": FONT_SANS,
                 "fontSize": "17px",
@@ -436,20 +426,6 @@ def _section_promo_roi(df: pd.DataFrame) -> html.Div:
                 "maxWidth": "660px",
                 "marginBottom": "20px",
             },
-        ),
-
-        *chart_content,
-
-        footnote(
-            f"Baseline estimated from 8-week rolling median of weekly scan revenue "
-            f"for the promoted SKU × retailer. {measurable} of {total} promotions "
-            f"have sufficient pre-promotion data. Incremental revenue = promo-period "
-            f"scan revenue minus expected baseline. The break-even line (promo cost = "
-            f"incremental revenue) treats incremental revenue as fully marginal: it "
-            f"omits COGS, which the Cinderhaven schema does not carry, so a promotion "
-            f"only breaks even here at 100% gross margin. Applying a real SKU gross "
-            f"margin would raise every break-even threshold. Gray points lack "
-            f"sufficient baseline data."
         ),
     ], id="section-promo-roi", style={"marginBottom": SECTION_GAP})
 
@@ -526,13 +502,6 @@ def create_layout() -> html.Div:
     _EMPTY_LEAKAGE = pd.DataFrame(columns=[
         "leakage_type", "display_name", "dollar_total", "instance_count", "classification",
     ])
-    _EMPTY_PROMO_ROI = pd.DataFrame(columns=[
-        "promo_id", "sku_id", "retailer_id", "retailer",
-        "start_week", "end_week", "promo_cost", "promo_type",
-        "has_sufficient_baseline", "baseline_weekly_revenue",
-        "promo_revenue", "promo_weeks", "incremental_revenue",
-        "incremental_margin", "is_money_losing",
-    ])
 
     try:
         df_net = get_net_revenue()
@@ -549,20 +518,15 @@ def create_layout() -> html.Div:
     if df_leakage.empty:
         df_leakage = _EMPTY_LEAKAGE
 
-    df_promo_roi = get_promo_roi()
-    if df_promo_roi.empty:
-        df_promo_roi = _EMPTY_PROMO_ROI
-
     return html.Div([
         dcc.Store(id="bump-pin-store", data=None),
         dcc.Store(id="leakage-pin-store", data=None),
-        dcc.Store(id="promo-roi-pin-store", data=None),
         html.Div([
             _brand_header(),
             _section_net_revenue(df_net, window_weeks),
             _section_efficiency(df_efficiency, window_weeks),
             _section_leakage(df_leakage),
-            _section_promo_roi(df_promo_roi),
+            _section_promo_roi(),
             _section_accrual(),
             html.P([
                 "Built by ",

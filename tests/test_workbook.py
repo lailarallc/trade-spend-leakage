@@ -230,9 +230,9 @@ def test_partial_build_state_produces_valid_workbook_with_placeholders(partial_r
     assert "Walmart" not in text_values
 
     # Trade Spend Efficiency and other missing sheets contain the placeholder text
-    # Accrual Reconciliation is withdrawn (2026-12-12) and prints its notice
-    # whatever the build state, so it is not in this list.
-    for sheet_name in ["Trade Spend Efficiency", "Promotional ROI"]:
+    # Accrual Reconciliation and Promotional ROI are withdrawn (2026-12-12) and print their notice
+    # whatever the build state, so they are not in this list.
+    for sheet_name in ["Trade Spend Efficiency"]:
         ws = wb[sheet_name]
         all_values = [str(c.value) for row in ws.iter_rows() for c in row if c.value]
         has_placeholder = any("Not yet computed" in v for v in all_values)

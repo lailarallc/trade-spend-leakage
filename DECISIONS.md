@@ -229,6 +229,23 @@ Each entry:
 - **Supersedes** the presentation in the entry above ("Move 5 actual adds the remittance trade allowance"); that entry's owner ruling is no longer needed. The base question is settled by signed v2.0 doctrine (A4.14 / A4.15 in `cinderhaven-data-realism`), implemented in U9.
 - **Do not** restore a Move 5 gap, chart or total before U9's invoice-based data exists, whichever base it uses.
 
+### 2026-12-12 — The page shows checks, not findings; Move 4 withdrawn until data model v2.0 (owner)
+
+- **Decision (owner, 2026-12-12).** The dashboard and workbook present the checks as method demonstrations on synthetic data:
+  - The header's computed "$… of trade-spend leakage found across … instances" line is replaced by the owner's headline, "Checks for trade-spend leakage, shown on synthetic data", followed by the owner's "About this data" note. The same two texts head the workbook Summary (B2, B5).
+  - Move 4 (Promotional ROI) is withdrawn the same way as Move 5: the page section and workbook tab show the owner's notice only, and the Summary shows one line.
+  - The Move 2 footnote no longer says "See Move 4 for incremental lift."
+  - Moves 1–3 stay, under the note.
+  - All wording is the owner's, verbatim (chat review of 2026-12-12). The exception is the Summary line "Withdrawn until version 2.0 of the data model (see Promotional ROI tab).", which follows the owner's Move 5 pattern.
+- **Why.** A generator read (`cinderhaven-data-platform/generation/`) found that none of Moves 1–4 rests on inputs that respond to each other:
+  - Promotions are random draws (`seed_shared.py:221-247`): retailer, SKU, weeks, and a cost of $200–5,000.
+  - Scan sales never respond to a promotion. `seed_scan_data.py` has no reference to promotions.
+  - Deductions are random types and amounts on random orders (`seed_retailer.py:417-468`).
+  - So Move 4's incremental revenue is noise around the baseline, and Move 2's and Move 3's dollar figures describe generator settings.
+- **What stays.** `pipeline/move4_promo_roi.py` and `results_promo_roi` are unchanged, so `data/results.db` and its golden SHA do not move. `promo_roi_chart`, `promo_callout_card`, `get_promo_roi`, the promo ROI callbacks and the pin store were removed as dead; git history keeps them for v2.0.
+- **Do not** restore the "leakage found" headline or a Move 4 figure before v2.0 data exists in which promotions move sales and billbacks sit on promoted units (realism plan U9, A4.13).
+- **Open (owner):** the 8 live blog posts that quote these figures (chat-review/POSTS.md); edlp-vs-high-low-pricing to come off the blog listing (ruled 2026-12-12, not yet done; website repo); the Move 1 "revenue" wording pass.
+
 ## Reversed / Superseded
 
 When a decision is overturned:

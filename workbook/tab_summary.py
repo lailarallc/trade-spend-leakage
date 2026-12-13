@@ -28,6 +28,19 @@ from workbook.styles import (
 from workbook.windows import read_trailing_months
 
 ACCRUAL_WITHDRAWN_SUMMARY = "Withdrawn until version 2.0 of the data model (see Accrual tab)."
+PROMO_ROI_WITHDRAWN_SUMMARY = (
+    "Withdrawn until version 2.0 of the data model (see Promotional ROI tab)."
+)
+
+# Owner wording, 2026-12-12 (DECISIONS 2026-12-12), the same as the dashboard's.
+SUMMARY_HEADLINE = "Checks for trade-spend leakage, shown on synthetic data"
+DATA_NOTE = (
+    "About this data: Cinderhaven is a synthetic dataset. In its current version, "
+    "promotions, orders and deductions are generated independently of sales. The "
+    "sections below show how each check works. Their dollar figures are not findings "
+    "about trade performance. Version 2.0 of the data model, due in early 2027, ties "
+    "promotions and deductions to sales."
+)
 
 
 def _read(db_path: Path) -> dict:
@@ -63,15 +76,6 @@ def _read(db_path: Path) -> dict:
         except Exception:
             data["efficiency"] = None
 
-        try:
-            row = conn.execute(
-                "SELECT COUNT(*), SUM(CASE WHEN is_money_losing = 1 THEN 1 ELSE 0 END) "
-                "FROM results_promo_roi WHERE has_sufficient_baseline = 1"
-            ).fetchone()
-            data["promo_roi"] = row
-        except Exception:
-            data["promo_roi"] = None
-
         return data
     finally:
         conn.close()
@@ -101,7 +105,7 @@ def build_summary(ws: Worksheet, db_path: Path, built_date=None) -> None:
     ws["B1"].font = FONT_HEADER
 
     ws.merge_cells("B2:F2")
-    ws["B2"] = "Trade Spend Leakage — Executive Summary"
+    ws["B2"] = SUMMARY_HEADLINE
     ws["B2"].font = FONT_SECTION
 
     ws.merge_cells("B3:F3")
@@ -111,7 +115,13 @@ def build_summary(ws: Worksheet, db_path: Path, built_date=None) -> None:
     for col in range(2, 7):
         ws.cell(row=4, column=col).border = BORDER_SECTION
 
-    row = 6
+    ws.merge_cells("B5:F5")
+    ws["B5"] = DATA_NOTE
+    ws["B5"].font = FONT_BODY
+    ws["B5"].alignment = ALIGN_LEFT
+    ws.row_dimensions[5].height = 96
+
+    row = 7
 
     # --- Move 1: Net Revenue Ranking KPIs ---
     ws.cell(row=row, column=2, value="01  Net Revenue Ranking").font = FONT_SECTION
@@ -223,26 +233,9 @@ def build_summary(ws: Worksheet, db_path: Path, built_date=None) -> None:
     ws.cell(row=row, column=2, value="04  Promotional ROI").font = FONT_SECTION
     row += 1
 
-    if data.get("promo_roi") and data["promo_roi"][0] is not None:
-        measurable, money_losing = data["promo_roi"]
-        money_losing = money_losing or 0
-
-        val_cell = ws.cell(row=row, column=2, value=measurable)
-        val_cell.font = FONT_KPI_VALUE
-        val_cell.alignment = ALIGN_CENTER
-        ws.cell(row=row + 1, column=2, value="Measurable Promos").font = FONT_KPI_LABEL
-        ws.cell(row=row + 1, column=2).alignment = ALIGN_CENTER
-
-        val2 = ws.cell(row=row, column=3, value=money_losing)
-        val2.font = FONT_KPI_VALUE
-        val2.alignment = ALIGN_CENTER
-        ws.cell(row=row + 1, column=3, value="Money-Losing").font = FONT_KPI_LABEL
-        ws.cell(row=row + 1, column=3).alignment = ALIGN_CENTER
-
-        row += 2
-    else:
-        _placeholder(ws, row)
-        row += 1
+    # Withdrawn until data model v2.0 (owner, 2026-12-12).
+    ws.cell(row=row, column=2, value=PROMO_ROI_WITHDRAWN_SUMMARY).font = FONT_SMALL
+    row += 1
 
     for col in range(2, 7):
         ws.cell(row=row, column=col).border = BORDER_SECTION
