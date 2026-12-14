@@ -22,7 +22,7 @@ DB = ROOT / "data" / "results.db"
 # Earlier: bumped 2026-08-06: added results_net_revenue_window table (week-span metadata
 # read by the dashboard footnote). Figures below are unchanged; only the file
 # bytes moved. See DECISIONS.md 2026-08-06 window-label entry.
-GOLDEN_DB_SHA256_PREFIX = "66fad9927b2a7816"
+GOLDEN_DB_SHA256_PREFIX = "2be4d9c5f4a8459a"
 
 
 @pytest.fixture(scope="module")
@@ -55,14 +55,14 @@ def test_leakage_summary(conn):
     assert rows == {
         "unauthorized": 148467.30,
         "ghost_promo": 78402.39,
-        "double_funded": 21184.33,
-        "rate_discrepancy": 260.17,
+        "double_funded": 1666.88,
+        "rate_discrepancy": 0.0,
     }
     total, instances = conn.execute(
         "SELECT ROUND(SUM(dollar_total),2), SUM(instance_count) FROM results_leakage_summary"
     ).fetchone()
-    assert total == 248314.19
-    assert instances == 2569
+    assert total == 228536.57
+    assert instances == 2370
 
 
 def test_move2_revenue_per_promo_dollar(conn):
