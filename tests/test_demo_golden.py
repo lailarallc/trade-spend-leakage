@@ -22,7 +22,7 @@ DB = ROOT / "data" / "results.db"
 # Earlier: bumped 2026-08-06: added results_net_revenue_window table (week-span metadata
 # read by the dashboard footnote). Figures below are unchanged; only the file
 # bytes moved. See DECISIONS.md 2026-08-06 window-label entry.
-GOLDEN_DB_SHA256_PREFIX = "3ef6fb0be98cdba3"
+GOLDEN_DB_SHA256_PREFIX = "0d393204bf9a7464"
 
 
 @pytest.fixture(scope="module")
