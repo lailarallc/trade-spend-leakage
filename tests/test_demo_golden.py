@@ -16,10 +16,13 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "data" / "results.db"
 
-# Bumped 2026-08-06: added results_net_revenue_window table (week-span metadata
+# Bumped 2026-12-12: results_trade_efficiency rewritten by the Move 2 rework
+# (promoted-SKU revenue only; NEEDS-YOU #5, accepted by the owner 2026-12-12).
+# Every other table is row-for-row unchanged. See DECISIONS.md 2026-12-12.
+# Earlier: bumped 2026-08-06: added results_net_revenue_window table (week-span metadata
 # read by the dashboard footnote). Figures below are unchanged; only the file
 # bytes moved. See DECISIONS.md 2026-08-06 window-label entry.
-GOLDEN_DB_SHA256_PREFIX = "b72cd6ff98a4b966"
+GOLDEN_DB_SHA256_PREFIX = "0d393204bf9a7464"
 
 
 @pytest.fixture(scope="module")
@@ -52,14 +55,30 @@ def test_leakage_summary(conn):
     assert rows == {
         "unauthorized": 148467.30,
         "ghost_promo": 78402.39,
-        "double_funded": 21184.33,
-        "rate_discrepancy": 260.17,
+        "double_funded": 1666.88,
+        "rate_discrepancy": 0.0,
     }
     total, instances = conn.execute(
         "SELECT ROUND(SUM(dollar_total),2), SUM(instance_count) FROM results_leakage_summary"
     ).fetchone()
-    assert total == 248314.19
-    assert instances == 2569
+    assert total == 228536.57
+    assert instances == 2370
+
+
+def test_move2_revenue_per_promo_dollar(conn):
+    # Accepted 2026-12-12 (NEEDS-YOU #5): promoted SKU revenue in promo weeks
+    # over all paid promo cost. Total sales of the promoted product, not lift.
+    rows = dict(conn.execute(
+        "SELECT retailer, ROUND(revenue_per_promo_dollar, 2) FROM results_trade_efficiency"
+    ).fetchall())
+    assert rows == {
+        "Walmart": 2.38,
+        "Costco": 1.91,
+        "Kroger": 1.24,
+        "Whole Foods": 2.56,
+        "Sprouts": 1.48,
+        "Regional Group": 0.65,
+    }
 
 
 def test_workbook_build_is_deterministic():

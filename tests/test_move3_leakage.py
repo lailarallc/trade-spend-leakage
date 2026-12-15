@@ -1,6 +1,8 @@
 """Tests for pipeline.move3_leakage — leakage detection functions."""
 
 import os
+
+import pandas as pd
 import pytest
 
 from pipeline.move3_leakage import (
@@ -10,6 +12,7 @@ from pipeline.move3_leakage import (
     detect_ghost_promos,
     detect_rate_discrepancies,
     detect_unauthorized,
+    _apply_precedence,
     _build_summary,
 )
 
@@ -121,7 +124,7 @@ def test_summary_dollar_totals_match_instance_sums(live_conn):
         detect_rate_discrepancies(live_conn),
         detect_unauthorized(live_conn),
     ]
-    instances = pd.concat(dfs, ignore_index=True)
+    instances = _apply_precedence(pd.concat(dfs, ignore_index=True))
     summary = _build_summary(instances)
     for _, row in summary.iterrows():
         sub = instances[instances["leakage_type"] == row["leakage_type"]]
@@ -162,6 +165,117 @@ def test_promotions_and_deductions_use_same_retailer_id_format(live_conn):
         f"only in deductions: {sorted(only_in_deductions)}. "
         "Cross-table joins in move3_leakage.py will return wrong results."
     )
+
+
+# ---------------------------------------------------------------------------
+# SKU match and double_funded / rate_discrepancy precedence — the real
+# detection SQL, run on DuckDB against hand-built rows.
+#
+#   D1  order O1 (sku A)  $50   -> off-invoice promo on A: double_funded
+#   D2  order O2 (sku B)  $500  -> promos are on A only: SKU mismatch, neither
+#   D3  order O1 (sku A)  $500  -> off-invoice A AND scan_down A ($100): both
+#                                   match; precedence keeps double_funded only
+#   D4  order O3 (sku C)  $300  -> scan_down promo on C ($100): rate only
+#   D5  no order_id       $500  -> no SKU to match: neither
+#   PA and PA2 are both off-invoice promos on A, so the double-funded promo_id
+#   must be picked deterministically (lowest promo_id).
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def leakage_source():
+    duckdb = pytest.importorskip("duckdb")
+    from tests.duckdb_source import DuckSource
+
+    src = DuckSource(duckdb)
+    src.load(
+        "promotions",
+        "promo_id TEXT, sku TEXT, retailer_id TEXT, start_week DATE, "
+        "end_week DATE, promo_cost DECIMAL(10,2), funding_mechanism TEXT",
+        [
+            ("PA", "A", "RET-KROGER", "2025-03-01", "2025-03-15", 100.00, "off_invoice"),
+            ("PA2", "A", "RET-KROGER", "2025-03-01", "2025-03-15", 90.00, "off_invoice"),
+            ("PS", "A", "RET-KROGER", "2025-03-01", "2025-03-15", 100.00, "scan_down"),
+            ("PC", "C", "RET-KROGER", "2025-03-01", "2025-03-15", 100.00, "scan_down"),
+        ],
+    )
+    src.load(
+        "retailer_order_lines",
+        "order_id TEXT, sku TEXT",
+        [("O1", "A"), ("O2", "B"), ("O3", "C")],
+    )
+    src.load(
+        "retailer_deductions",
+        "deduction_id TEXT, retailer_id TEXT, order_id TEXT, "
+        "deduction_type TEXT, amount DECIMAL(10,2), deduction_date DATE",
+        [
+            ("D1", "RET-KROGER", "O1", "promo_billback", 50.00, "2025-03-20"),
+            ("D2", "RET-KROGER", "O2", "promo_billback", 500.00, "2025-03-20"),
+            ("D3", "RET-KROGER", "O1", "promo_billback", 500.00, "2025-03-20"),
+            ("D4", "RET-KROGER", "O3", "promo_billback", 300.00, "2025-03-20"),
+            ("D5", "RET-KROGER", None, "promo_billback", 500.00, "2025-03-20"),
+        ],
+    )
+    return src
+
+
+def test_double_funded_requires_promo_sku_on_deduction_order(leakage_source):
+    ids = set(detect_double_dips(leakage_source)["deduction_id"])
+    assert ids == {"D1", "D3"}, (
+        f"double_funded should match on SKU via the deduction's order lines; got {sorted(ids)}"
+    )
+
+
+def test_rate_discrepancy_requires_promo_sku_on_deduction_order(leakage_source):
+    ids = set(detect_rate_discrepancies(leakage_source)["deduction_id"])
+    assert ids == {"D3", "D4"}, (
+        f"rate_discrepancy should match on SKU via the deduction's order lines; got {sorted(ids)}"
+    )
+
+
+def test_billback_counts_once_as_double_funded_when_it_also_exceeds_rate(leakage_source):
+    instances = _apply_precedence(pd.concat(
+        [detect_double_dips(leakage_source), detect_rate_discrepancies(leakage_source)],
+        ignore_index=True,
+    ))
+    by_id = instances.groupby("deduction_id")["leakage_type"].apply(sorted).to_dict()
+    assert by_id == {
+        "D1": ["double_funded"],
+        "D3": ["double_funded"],
+        "D4": ["rate_discrepancy"],
+    }, f"each billback must land in exactly one category; got {by_id}"
+
+
+def test_double_funded_promo_id_is_deterministic_when_two_off_invoice_promos_match(
+    leakage_source,
+):
+    df = detect_double_dips(leakage_source).set_index("deduction_id")
+    assert df.loc["D1", "promo_id"] == "PA" and df.loc["D3", "promo_id"] == "PA", (
+        f"tie between PA and PA2 must resolve to the lowest promo_id; got {df['promo_id'].to_dict()}"
+    )
+
+
+def test_billback_is_unclassified_when_it_matches_retailer_and_date_but_no_sku(
+    leakage_source,
+):
+    """D2 (SKU mismatch) and D5 (no order) fall in no bucket: ghost stays
+    retailer + date, and the SKU rules reject them (DECISIONS 2026-12-12)."""
+    ghost = set(detect_ghost_promos(leakage_source)["deduction_id"])
+    double = set(detect_double_dips(leakage_source)["deduction_id"])
+    rate = set(detect_rate_discrepancies(leakage_source)["deduction_id"])
+    for ded in ("D2", "D5"):
+        assert ded not in ghost | double | rate, (
+            f"{ded} should be unclassified; ghost={sorted(ghost)} "
+            f"double={sorted(double)} rate={sorted(rate)}"
+        )
+
+
+def test_precedence_keeps_rate_discrepancy_when_no_double_funded_match():
+    rows = pd.DataFrame({
+        "leakage_type": ["rate_discrepancy", "ghost_promo"],
+        "deduction_id": ["X1", "X2"],
+    })
+    out = _apply_precedence(rows)
+    assert list(out["deduction_id"]) == ["X1", "X2"]
 
 
 # ---------------------------------------------------------------------------

@@ -5,12 +5,26 @@ For each of the last 12 months, computes:
   * accrued  — implied trade spend from structural rate card (sku_costs) ×
                monthly gross scan revenue. Same rate-assignment logic as Move 1.
 
-  * actual   — total deductions taken (all types) from raw.retailer_deductions,
-               grouped by month.
+  * actual   — trade taken, grouped by month: the structural trade
+               allowance retailers take on each remittance
+               (raw.retailer_remittances.trade_allowance) plus the trade
+               deduction lines (promo_billback, slotting) from
+               raw.retailer_deductions. Operational deductions (short ship,
+               fines, spoilage, damaged, late delivery, pricing errors) are not
+               trade spend and are excluded, matching Move 1's split
+               (DECISIONS 2026-06-29). The allowance is the rate card applied
+               to the wholesale invoice; accrued applies the same rate to
+               retail scan revenue (DECISIONS 2026-12-12, Move 5 rework).
 
   * variance — accrued − actual.
-               Positive: accrued more than was actually taken (under-billed).
-               Negative: more was taken than accrued (over-billed).
+               Positive: accrued more than was actually taken (over-accrued:
+               the brand booked more trade than retailers took).
+               Negative: more was taken than accrued (under-accrued).
+               By construction the variance includes rate x (retail scan
+               revenue - wholesale invoice), because accrued and the allowance
+               use the same rate on different bases; on the 2026-12-02 data
+               that is the whole gap. Allowance months follow remittance
+               received_date, about a month after the sales they pay for.
 
 Window: trailing 365 days relative to the most recent week_ending in scan_data.
 
@@ -77,7 +91,12 @@ ORDER BY mr.month
 """
 
 # ---------------------------------------------------------------------------
-# SQL — monthly actual deductions (all types, trailing 365 days)
+# SQL — monthly actual trade taken (trailing 365 days)
+# Remittance trade allowance plus the trade deduction types, the complement
+# of Move 1's operational add-on (move1_net_revenue.py excludes exactly
+# these two). Allowance lines and deduction lines are separate amounts on a
+# remittance (total_deductions = allowance + chargebacks + timing residual +
+# deduction lines), so adding them does not double count.
 # ---------------------------------------------------------------------------
 
 _SQL_ACTUAL = """
@@ -86,14 +105,28 @@ WITH trailing_bounds AS (
         MAX(week_ending)                       AS max_week,
         MAX(week_ending) - INTERVAL '365 days' AS start_week
     FROM raw.scan_data
+),
+trade_lines AS (
+    SELECT
+        DATE_TRUNC('month', d.deduction_date)::date AS month,
+        d.amount                                     AS amount
+    FROM raw.retailer_deductions d
+    WHERE d.deduction_date >= (SELECT start_week FROM trailing_bounds)
+      AND d.deduction_date <= (SELECT max_week  FROM trailing_bounds)
+      AND d.deduction_type IN ('promo_billback', 'slotting')
+    UNION ALL
+    SELECT
+        DATE_TRUNC('month', r.received_date)::date AS month,
+        r.trade_allowance                           AS amount
+    FROM raw.retailer_remittances r
+    WHERE r.received_date >= (SELECT start_week FROM trailing_bounds)
+      AND r.received_date <= (SELECT max_week  FROM trailing_bounds)
 )
 SELECT
-    DATE_TRUNC('month', d.deduction_date)::date AS month,
-    SUM(d.amount)::float                         AS actual
-FROM raw.retailer_deductions d
-WHERE d.deduction_date >= (SELECT start_week FROM trailing_bounds)
-  AND d.deduction_date <= (SELECT max_week  FROM trailing_bounds)
-GROUP BY DATE_TRUNC('month', d.deduction_date)
+    month,
+    SUM(amount)::float AS actual
+FROM trade_lines
+GROUP BY month
 ORDER BY month
 """
 
@@ -127,7 +160,12 @@ def compute_accrual(source) -> pd.DataFrame:
         df_actual["month"] = df_actual["month"].astype(str)
         df_actual["actual"] = pd.to_numeric(df_actual["actual"], errors="coerce").astype(float)
     else:
-        df_actual = pd.DataFrame(columns=["month", "actual"])
+        # Typed empty frame: an untyped one leaves "actual" as object dtype after
+        # the merge, so fillna silently downcasts (pandas FutureWarning).
+        df_actual = pd.DataFrame({
+            "month": pd.Series(dtype=str),
+            "actual": pd.Series(dtype=float),
+        })
 
     df = df_accrued.merge(df_actual, on="month", how="left")
     df["actual"] = df["actual"].fillna(0.0)

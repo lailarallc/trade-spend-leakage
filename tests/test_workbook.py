@@ -230,7 +230,9 @@ def test_partial_build_state_produces_valid_workbook_with_placeholders(partial_r
     assert "Walmart" not in text_values
 
     # Trade Spend Efficiency and other missing sheets contain the placeholder text
-    for sheet_name in ["Trade Spend Efficiency", "Promotional ROI", "Accrual Reconciliation"]:
+    # Accrual Reconciliation and Promotional ROI are withdrawn (2026-12-12) and print their notice
+    # whatever the build state, so they are not in this list.
+    for sheet_name in ["Trade Spend Efficiency"]:
         ws = wb[sheet_name]
         all_values = [str(c.value) for row in ws.iter_rows() for c in row if c.value]
         has_placeholder = any("Not yet computed" in v for v in all_values)
@@ -271,15 +273,6 @@ def test_net_revenue_week_label_omitted_when_window_table_absent(full_results_db
     text = _sheet_text(wb, "Net Revenue Ranking")
     assert "Trailing Window" in text
     assert "weeks" not in text.lower()
-
-
-def test_accrual_month_label_tracks_row_count(full_results_db):
-    # Fixture ships exactly one accrual month — label must say 1, never 12.
-    wb = load_workbook(BytesIO(generate_workbook(full_results_db)))
-    text = _sheet_text(wb, "Accrual Reconciliation")
-    assert "Trailing 1 Months" in text
-    assert "trailing-1-month" in text
-    assert "12 Months" not in text and "12-month" not in text
 
 
 def test_summary_month_label_tracks_row_count(full_results_db):

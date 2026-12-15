@@ -17,8 +17,8 @@ database:
 2. **Efficiency** — trade spend efficiency by retailer and product line
 3. **Leakage** — double-funded, phantom, and rate-discrepancy findings with
    specific dollar amounts and instances
-4. **Promo ROI** — which promotions paid back and which didn't
-5. **Accrual** — accrual vs. actual trade liability
+4. **Promo ROI**: withdrawn until version 2.0 of the data model
+5. **Accrual**: withdrawn until version 2.0 of the data model
 
 Dual delivery on top of that pipeline:
 
@@ -37,9 +37,7 @@ COGS, yet it is managed across disconnected systems — promo calendars in
 spreadsheets, deductions in the ERP, POS data in retailer portals. Nobody
 reconciles them, so double-funded promotions and unearned deductions go
 undetected, and retailer rankings are based on gross revenue rather than what
-each account actually nets. The headline finding this analysis produces: the
-retailer a brand treats as its #1 account is often one of its worst after
-trade spend.
+each account actually nets.
 
 ## Quick start
 
@@ -64,6 +62,8 @@ python pipeline/run.py --moves 1 3  # specific moves only
 
 # Run tests
 pytest tests/
+# Move 2/3/5 SQL tests run on in-memory DuckDB and skip without it:
+# pip install duckdb   (optional, not in requirements.txt)
 ```
 
 ### Refreshing the live deployment

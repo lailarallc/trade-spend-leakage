@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 from dash import dcc, html
 
-from app.charts import accrual_chart, bump_chart, efficiency_chart, leakage_ledger, promo_roi_chart
+from app.charts import bump_chart, efficiency_chart, leakage_ledger
 from app.components import footnote
 from app.labels import display_label
 from app.constants import (
@@ -26,12 +26,10 @@ from app.constants import (
     TEXT_SECONDARY,
 )
 from app.db import (
-    get_accrual,
     get_net_revenue,
     get_net_revenue_window_weeks,
     get_leakage_summary,
     get_trade_efficiency,
-    get_promo_roi,
 )
 
 
@@ -40,23 +38,18 @@ from app.db import (
 # ---------------------------------------------------------------------------
 
 
-def _leakage_headline() -> str:
-    """Finding-first header line, derived from results.db at startup."""
-    try:
-        df = get_leakage_summary()
-        total = float(df["dollar_total"].sum())
-        n = int(df["instance_count"].sum())
-        return (
-            f"${total:,.0f} of trade-spend leakage found across {n:,} instances "
-            f"(2023-2025): double-funded promos, ghost promos, rate errors, and "
-            f"unauthorized deductions. Below: what it costs, and which retailers "
-            f"actually pay after it."
-        )
-    except Exception:
-        return (
-            "Find the money leaking out of promotions, then rerank retailers "
-            "by what they actually pay."
-        )
+# Owner wording, 2026-12-12 (DECISIONS 2026-12-12): the demo data's promotions,
+# orders and deductions are drawn independently of sales, so the page presents
+# checks, not findings.
+PAGE_HEADLINE = "Checks for trade-spend leakage, shown on synthetic data"
+
+DATA_NOTE = (
+    "About this data: Cinderhaven is a synthetic dataset. In its current version, "
+    "promotions, orders and deductions are generated independently of sales. The "
+    "sections below show how each check works. Their dollar figures are not findings "
+    "about trade performance. Version 2.0 of the data model, due in early 2027, ties "
+    "promotions and deductions to sales."
+)
 
 
 def _brand_header() -> html.Div:
@@ -93,7 +86,7 @@ def _brand_header() -> html.Div:
             "marginTop": "2px",
         }),
         html.P(
-            _leakage_headline(),
+            PAGE_HEADLINE,
             style={
                 "fontFamily": FONT_SANS,
                 "fontSize": "16px",
@@ -101,6 +94,19 @@ def _brand_header() -> html.Div:
                 "lineHeight": "1.5",
                 "maxWidth": "620px",
                 "marginTop": "14px",
+                "marginBottom": "0",
+            },
+        ),
+        html.P(
+            DATA_NOTE,
+            id="data-note",
+            style={
+                "fontFamily": FONT_SANS,
+                "fontSize": "14px",
+                "color": TEXT_SECONDARY,
+                "lineHeight": "1.5",
+                "maxWidth": "620px",
+                "marginTop": "10px",
                 "marginBottom": "0",
             },
         ),
@@ -292,9 +298,9 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
             "Not all trade spend is equally productive. The first panel shows "
             "each retailer's total trade spend as a share of gross revenue: "
             "structural rate-card discounts plus every operational deduction "
-            "taken before a dollar reaches the bottom line. The second panel shows "
-            "revenue generated per promotional dollar invested during promotional "
-            "periods.",
+            "taken before a dollar reaches the bottom line. "
+            "Sales of each promoted product during its promotion weeks, for every "
+            "dollar the promotion cost.",
             style={
                 "fontFamily": FONT_SANS,
                 "fontSize": "17px",
@@ -310,10 +316,10 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
         footnote(
             "Total trade spend % = structural rate-card spend plus operational "
             "deductions (damaged, spoilage, late delivery, fines), " + span +
-            "as computed in Move 1. Revenue per promo dollar: total scan revenue "
-            "across all stores during promotional periods ÷ total promo cost. "
-            "Overlapping promo weeks are counted once. Does not adjust for baseline. "
-            "See Move 4 for incremental lift."
+            "as computed in Move 1. Counts scan sales of the promoted product only, "
+            "at that retailer's stores, in the weeks the promotion ran. This is total "
+            "sales in those weeks, not the extra sales the promotion caused. "
+            "Overlapping promo weeks are counted once."
         ),
     ], id="section-efficiency", style={"marginBottom": SECTION_GAP})
 
@@ -367,10 +373,13 @@ def _section_leakage(df_summary: pd.DataFrame) -> html.Div:
 
         footnote(
             "Double-funded: promo_billback deductions matched to an off-invoice promotion "
-            "(discount already embedded in invoice price). Ghost: promo_billback with no "
-            "matching promotion record within ±14 days. Rate discrepancy: billback exceeds "
-            "agreed promo_cost by >5%. Unauthorized: deduction types outside the known "
-            "operational set."
+            "whose SKU is on the deduction's order (discount already embedded in invoice "
+            "price). Ghost: promo_billback with no matching promotion record within ±14 "
+            "days. Rate discrepancy: billback exceeds the agreed promo_cost of a promotion "
+            "whose SKU is on the deduction's order by >5%; a billback that is also "
+            "double-funded is counted once, as double-funded. Billbacks that match a "
+            "promotion by retailer and date but carry none of its SKUs are not classified. "
+            "Unauthorized: deduction types outside the known operational set."
         ),
     ], id="section-leakage", style={"marginBottom": SECTION_GAP})
 
@@ -379,29 +388,16 @@ def _section_leakage(df_summary: pd.DataFrame) -> html.Div:
 # Move 4 — Promotional ROI
 # ---------------------------------------------------------------------------
 
-def _section_promo_roi(df: pd.DataFrame) -> html.Div:
-    fig = promo_roi_chart(df) if not df.empty else None
+PROMO_ROI_WITHDRAWN_NOTICE = (
+    "This section measures the extra sales a promotion produced. It is withdrawn until "
+    "version 2.0 of the Cinderhaven data model, due in early 2027. In the current data, "
+    "sales do not respond to promotions, so there is no promotion effect to measure."
+)
 
-    chart_content: list = []
-    if fig is not None:
-        chart_content.extend([
-            # Pinned callout card (hidden until a point is clicked)
-            html.Div(id="promo-roi-callout", style={"display": "none"}),
-            dcc.Graph(
-                id="promo-roi-chart",
-                figure=fig,
-                config={"displayModeBar": False},
-            ),
-        ])
-    else:
-        chart_content.append(html.P(
-            "No promo ROI data. Run the pipeline first: python pipeline/run.py --moves 4",
-            style={"fontFamily": FONT_SANS, "fontSize": "14px", "color": TEXT_SECONDARY},
-        ))
 
-    measurable = int(df["has_sufficient_baseline"].sum()) if not df.empty else 0
-    total = len(df) if not df.empty else 0
-
+def _section_promo_roi() -> html.Div:
+    # Withdrawn until data model v2.0 (owner, 2026-12-12; DECISIONS 2026-12-12):
+    # notice only, no chart and no figures.
     return html.Div([
         html.Div([
             html.Span("04", style={
@@ -421,10 +417,7 @@ def _section_promo_roi(df: pd.DataFrame) -> html.Div:
         ], style={"marginBottom": "10px"}),
 
         html.P(
-            "Promotions above the break-even line returned more in scan revenue "
-            "than they cost. Promotions below the line lost money, candidates "
-            "for reallocation into higher-performing events. Click a point to see "
-            "the detail.",
+            PROMO_ROI_WITHDRAWN_NOTICE,
             style={
                 "fontFamily": FONT_SANS,
                 "fontSize": "17px",
@@ -434,20 +427,6 @@ def _section_promo_roi(df: pd.DataFrame) -> html.Div:
                 "marginBottom": "20px",
             },
         ),
-
-        *chart_content,
-
-        footnote(
-            f"Baseline estimated from 8-week rolling median of weekly scan revenue "
-            f"for the promoted SKU × retailer. {measurable} of {total} promotions "
-            f"have sufficient pre-promotion data. Incremental revenue = promo-period "
-            f"scan revenue minus expected baseline. The break-even line (promo cost = "
-            f"incremental revenue) treats incremental revenue as fully marginal: it "
-            f"omits COGS, which the Cinderhaven schema does not carry, so a promotion "
-            f"only breaks even here at 100% gross margin. Applying a real SKU gross "
-            f"margin would raise every break-even threshold. Gray points lack "
-            f"sufficient baseline data."
-        ),
     ], id="section-promo-roi", style={"marginBottom": SECTION_GAP})
 
 
@@ -455,27 +434,23 @@ def _section_promo_roi(df: pd.DataFrame) -> html.Div:
 # Move 5 — Accrual Reconciliation
 # ---------------------------------------------------------------------------
 
-def _section_accrual(df: pd.DataFrame) -> html.Div:
-    fig = accrual_chart(df) if not df.empty else None
+ACCRUAL_WITHDRAWN_INTRO = (
+    "This section compares the trade a brand expects to pay under its rate card with "
+    "the trade retailers take. It is withdrawn until version 2.0 of the Cinderhaven "
+    "data model, due in early 2027. In the current data the rate card and the retailer "
+    "invoices are not built on the same sales, so a gap between them would describe "
+    "how the data was generated and say nothing about how trade was managed."
+)
 
-    # Month span is the number of monthly rows the pipeline actually produced
-    # (results_accrual), not a hardcoded "12" — a shorter reseed shows fewer.
-    months = len(df) if not df.empty else None
-    accrued_window = f"trailing-{months}-month " if months else "trailing "
+ACCRUAL_WITHDRAWN_FOOTNOTE = (
+    "In version 2.0, trade accrues at the rate card on invoiced sales, and retailer "
+    "settlements are measured against it."
+)
 
-    chart_content: list = []
-    if fig is not None:
-        chart_content.append(dcc.Graph(
-            id="accrual-chart",
-            figure=fig,
-            config={"displayModeBar": False},
-        ))
-    else:
-        chart_content.append(html.P(
-            "No accrual data. Run the pipeline first: python pipeline/run.py --moves 5",
-            style={"fontFamily": FONT_SANS, "fontSize": "14px", "color": TEXT_SECONDARY},
-        ))
 
+def _section_accrual() -> html.Div:
+    # Withdrawn until data model v2.0 (owner, 2026-12-12, Option A; DECISIONS
+    # 2026-12-12): intro and footnote only, no chart and no figures.
     return html.Div([
         html.Div([
             html.Span("05", style={
@@ -495,10 +470,7 @@ def _section_accrual(df: pd.DataFrame) -> html.Div:
         ], style={"marginBottom": "10px"}),
 
         html.P(
-            "Each month, the rate card implies a specific trade spend accrual. "
-            "This chart compares that expected amount against what retailers "
-            "actually deducted. A persistent gap, in either direction, signals "
-            "a mismatch between contracted terms and execution.",
+            ACCRUAL_WITHDRAWN_INTRO,
             style={
                 "fontFamily": FONT_SANS,
                 "fontSize": "17px",
@@ -509,18 +481,7 @@ def _section_accrual(df: pd.DataFrame) -> html.Div:
             },
         ),
 
-        *chart_content,
-
-        footnote(
-            "Accrued trade spend: " + accrued_window + "scan revenue × structural "
-            "rate card per channel (sku_costs). Actual: all deductions recorded in "
-            "retailer_deductions, grouped by month. Includes operational charges "
-            "(label fines, spoilage, damaged goods, delivery penalties) in addition "
-            "to trade-specific deductions (promo billbacks, slotting). Variance "
-            "reflects total cash outflows vs. accrued trade spend, not a pure "
-            "trade-for-trade comparison. Positive variance = accrued more than was "
-            "taken. Dashed line shows monthly variance on secondary axis."
-        ),
+        footnote(ACCRUAL_WITHDRAWN_FOOTNOTE),
     ], id="section-accrual", style={"marginBottom": SECTION_GAP})
 
 
@@ -541,14 +502,6 @@ def create_layout() -> html.Div:
     _EMPTY_LEAKAGE = pd.DataFrame(columns=[
         "leakage_type", "display_name", "dollar_total", "instance_count", "classification",
     ])
-    _EMPTY_PROMO_ROI = pd.DataFrame(columns=[
-        "promo_id", "sku_id", "retailer_id", "retailer",
-        "start_week", "end_week", "promo_cost", "promo_type",
-        "has_sufficient_baseline", "baseline_weekly_revenue",
-        "promo_revenue", "promo_weeks", "incremental_revenue",
-        "incremental_margin", "is_money_losing",
-    ])
-    _EMPTY_ACCRUAL = pd.DataFrame(columns=["month", "accrued", "actual", "variance"])
 
     try:
         df_net = get_net_revenue()
@@ -565,25 +518,16 @@ def create_layout() -> html.Div:
     if df_leakage.empty:
         df_leakage = _EMPTY_LEAKAGE
 
-    df_promo_roi = get_promo_roi()
-    if df_promo_roi.empty:
-        df_promo_roi = _EMPTY_PROMO_ROI
-
-    df_accrual = get_accrual()
-    if df_accrual.empty:
-        df_accrual = _EMPTY_ACCRUAL
-
     return html.Div([
         dcc.Store(id="bump-pin-store", data=None),
         dcc.Store(id="leakage-pin-store", data=None),
-        dcc.Store(id="promo-roi-pin-store", data=None),
         html.Div([
             _brand_header(),
             _section_net_revenue(df_net, window_weeks),
             _section_efficiency(df_efficiency, window_weeks),
             _section_leakage(df_leakage),
-            _section_promo_roi(df_promo_roi),
-            _section_accrual(df_accrual),
+            _section_promo_roi(),
+            _section_accrual(),
             html.P([
                 "Built by ",
                 html.A("Lailara LLC", href="https://lailarallc.com",

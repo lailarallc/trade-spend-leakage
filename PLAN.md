@@ -59,7 +59,7 @@ A portfolio piece demonstrating trade spend domain expertise to CFO/CEO buyers. 
 
 ---
 
-## Phase 2 — Build (current arc)
+## Phase 2 — Build (complete)
 
 See `docs/plans/2026-05-31-001-feat-trade-spend-leakage-dashboard-plan.md` for full implementation plan.
 
@@ -85,6 +85,39 @@ Ship the Dash dashboard and linked Excel workbook across 8 implementation units,
 - [x] All 5 analytical moves functional
 - [x] "Download workbook" produces a valid xlsx with 6 sheets
 - [x] Workbook numbers match dashboard numbers
+
+---
+
+## Improvement pass 2026-12-11 (current arc)
+
+### Goal
+
+Improvement pass: retire stale project docs, clear the Move 5 pandas warning, and put the open figure questions in front of the owner.
+
+### Why this arc, why now
+
+Scheduled /improve run on 2026-12-11; review was overdue since 2026-10-21. No interview (batch run). Owner concerns taken from the 2026-09-23 audit: stale CLAUDE.md/PLAN.md, Move 5 accrual comparison, Move 2/Move 3 matching rules. The audit's gitleaks-hook concern was already fixed (`d74ef6f`, `scripts/git-hooks/pre-commit`).
+
+### Tasks
+
+- [x] Type Move 5's empty deductions frame so `actual` stays float (no pandas FutureWarning); test locks it
+- [x] Replace CLAUDE.md's stale "PENDING CHANGE" SQLite-to-Postgres note and the wrong results.db/submodule bullets
+- [x] Log Move 2 / Move 3 / Move 5 figure questions and the README headline claim under Needs you (HANDOFF)
+- [x] 2026-12-12 (owner-approved brief, NEEDS-YOU #5-#8): Move 2 counts only each promotion's own SKU rows (reworked 2026-12-12 after the all-SKU sum was rejected; owner ruling on the new figures pending); Move 3 SKU match + double_funded precedence; Move 5 actual = trade deductions; README "#1 account" sentence cut
+- [ ] Re-run Moves 2, 3, 5 against cinderhaven-db, update the results.db golden, then merge (blocks merge)
+
+### Out of scope
+
+- ~~Any change that moves a published figure (Move 2 promo-period revenue, Move 3 overlap and attribution, Move 5 accrual definition): owner-class, and verifying needs a live pipeline run.~~ Brought in 2026-12-12 by owner approval (NEEDS-YOU fix brief).
+- ~~README headline-finding sentence: company story, owner-class.~~ Brought in 2026-12-12, same approval.
+- Adding `python-dotenv` to requirements.txt (dependency change).
+- A gitleaks allowlist for placeholder DSNs (all 10 findings are placeholders).
+
+### Definition of done
+
+- `pytest tests` runs with no FutureWarning and the new test fails on the old code (verified).
+- CLAUDE.md data-architecture bullets match `pipeline/db.py`, `.gitignore` and the absent `.gitmodules`.
+- CI commands (drift gate, golden, client-mode) green before and after.
 
 ---
 
@@ -133,3 +166,12 @@ Ship the Dash dashboard and linked Excel workbook across 8 implementation units,
 - **Top concerns:** The gitleaks pre-commit hook never runs because core.hooksPath points at scripts/git-hooks (pre-push only), so secret scanning is silently off. Move 5 accrual compares rate-card accrual (~$3.2M) to all deductions (~$0.4M), so the +$2.6M variance is a definitional artifact, and Move 2/Move 3 matching rules (promo cost summed across duplicate promo rows; billbacks matched to off-invoice promos by retailer only, no SKU) may inflate figures. PLAN.md/CLAUDE.md are stale (Phase 1 goal, pending SQLite-to-Postgres note) and the local checkout sits on a merged feature branch behind origin.
 - **Action taken:** Audit only — no fixes this session
 - **Next review:** 2026-10-21
+
+### 2026-12-11 — Improvement pass
+- **Trigger:** Scheduled review (overdue since 2026-10-21), batch run with no owner interview
+- **What was reviewed:** Workflow files, pipeline Moves 1-5, app and workbook readers, tests and CI filters, git history secrets (gitleaks), hooks, README; ce-code-review on the diff
+- **What was fixed:**
+  - `pipeline/move5_accrual.py`: typed empty deductions frame; removes the pandas fillna downcasting FutureWarning (figures unchanged). New test `test_actual_and_variance_are_float_when_no_deductions_exist`.
+  - `CLAUDE.md`: stale SQLite-to-Postgres "PENDING CHANGE" banner and wrong results.db/submodule bullets replaced with current state.
+- **Deferred:** Move 2 promo-period revenue dedup grain, Move 3 bucket overlap and promo attribution, Move 5 accrual definition, README headline claim (all owner-class; see HANDOFF Needs you). python-dotenv missing from requirements.txt. gitleaks placeholder false positives.
+- **Next review:** 2027-01-08 (active: commits in the last 2 weeks)

@@ -5,6 +5,47 @@ session end.
 
 ---
 
+## 2026-12-12 (NEEDS-YOU fix brief): Moves 2/3/5 fixed, README claim cut, figures not re-run
+
+- 2026-12-12 #5 REWORKED: `62982ed` summed every SKU per store-week (Walmart 6.8 -> 87; owner rejected). Move 2 now counts only each promotion's own SKU rows; on the 2026-12-02 backup Walmart is 2.38, Regional Group 0.65. ACCEPTED by owner 2026-12-12 with all promos counted; `data/results.db` Move 2 table and golden updated. Not published.
+- 2026-12-12 Move 2 copy flags -- APPLIED same day with the owner's exact text (items 1-5; workbook header "Lift Measurable" -> "Ratio Available", results.db column unchanged). Original flags: (owner asked: flag, don't rewrite; the measure is total promoted-product sales, not lift). No README or page sentence quotes the old numbers; the page reads them from results.db. Sentences to pass on:
+  1. `app/layout.py` section intro: "The right panel shows revenue generated per promotional dollar invested during promotional periods." -- "generated" and "invested" imply the promo caused the revenue.
+  2. `app/layout.py` footnote: "Revenue per promo dollar: total scan revenue across all stores during promotional periods ÷ total promo cost." -- describes the old method; it is now the promoted product's sales at that retailer's stores in its promo weeks.
+  3. `app/charts.py` right-panel title "Revenue per Promo Dollar Invested" -- "Invested" implies a return.
+  4. `workbook/tab_efficiency.py` B2: "...and revenue generated per promotional dollar." -- "generated" implies lift.
+  5. `workbook/tab_efficiency.py` note: "Revenue per promo dollar: total scan revenue during promotional periods ÷ total promo cost." -- old method; and the column header "Lift Measurable" says lift.
+  Also check: `app/layout.py` intro opener "Not all trade spend is equally productive." frames the right panel as productivity. Planning docs (`docs/brainstorms` R13, `docs/portfolio_project_brief_...md` line 72) say "incremental lift per trade spend dollar"; not shown on the page.
+- 2026-12-12 #6 DONE: Move 3 matches billbacks on SKU via order lines; double_funded takes precedence over rate_discrepancy (`aed4d63`, DECISIONS 2026-12-12).
+- 2026-12-12 #7 DONE: Move 5 actual is trade deductions only (promo_billback, slotting); off-invoice residual disclosed in footnotes (`4091249`).
+- 2026-12-12 #7 REWORKED (owner ruling pending): Move 5 actual adds the remittance trade allowance. Backup copy: gap +$1,420,705 (was +$3,074,404; live +$2,786,263). The remaining gap is entirely retail vs wholesale base (DECISIONS 2026-12-12 Move 5 rework). `data/results.db` not regenerated. Copy flags (not rewritten): `app/layout.py` Move 5 footnote ("Actual: trade deductions (promo billbacks, slotting)…" and "Off-invoice allowances … no counterpart in actual"); `workbook/tab_accrual.py` B2 ("versus actual trade deductions", "(under-billed)", "over-billed") and the note ("Actual: trade deductions…", "Off-invoice allowances … appear in accrued only").
+- 2026-12-12 Move 5 WITHDRAWN (owner, Option A): page section, workbook tab, Summary block and README line 21 print the owner's withdrawal wording only; no chart, table or figure. Pipeline and `results.db` unchanged. Supersedes the #7 copy flags above (that copy is gone). Open before merge: the chat's question whether Moves 2 and 3 have the same weakness (generator read in chat-review/FOR-CHAT.md); Move 1 "revenue" wording flagged, not rewritten.
+- 2026-12-12 CHECKS NOT FINDINGS (owner): owner headline + "About this data" note on page and workbook Summary; Move 4 withdrawn (notice only); Move 2 footnote drops the Move 4 pointer; README line 20. Pipeline and `results.db` unchanged. Branch still not to merge until the chat reviews this and the post fixes are planned (chat-review/POSTS.md).
+- 2026-12-12 #8 DONE: README "#1 account is often one of its worst" sentence cut (`65c8f5b`).
+- 2026-12-12 ce-code-review (report-only, base origin/main): fixed SKU-match copy (order-level, not same SKU), unclassified-billback disclosure + test, deterministic promo_id tie-break, DECISIONS/PLAN supersede marks, README duckdb note (`e3beeaf` + docs commit). Deferred for owner: rate_discrepancy dollars use whole billback not overage; Move 2 all-SKU revenue makes revenue-per-promo-$ a store-level ratio; ghost rule SKU-level or new bucket; Move 5 B2 subtitle could carry the off-invoice caveat.
+- 2026-12-12 Figures not re-run: no non-production copy of the current data (archived SQLite snapshot predates the re-export). results.db unchanged. **Next:** re-run Moves 2, 3, 5 against cinderhaven-db, update the results.db golden, then merge. Check on the re-run: count promo_billback rows with NULL order_id, and confirm double_funded / rate_discrepancy are still > 0.
+
+---
+
+## 2026-12-11 (/improve batch): stale docs, Move 5 warning, figure questions logged
+
+**Started from:** /improve overdue since 2026-10-21 (last entry 2026-09-23 audit). Batch run, no owner interview.
+
+**Did:** Branch `claude/improve-2026-12-11`, worktree `C:/Users/mssha/projects/published/trade-spend-leakage-improve-2026-12-11`, from origin/main `224c1e3`. (1) Move 5 typed empty deductions frame: no pandas FutureWarning, figures unchanged, new test `test_actual_and_variance_are_float_when_no_deductions_exist`. (2) CLAUDE.md data-architecture bullets brought up to date. (3) ce-code-review run; one P3 spacing fix applied. The 2026-09-23 gitleaks-hook concern was already fixed by `d74ef6f`.
+
+**State:** Local commits only; not pushed or merged. CI commands green: drift gate clean, golden 4 passed, client-mode 7 passed; full suite 66 passed / 34 skipped (was 65 / 34). gitleaks: 6 history and 4 tree findings, all placeholder DSNs.
+
+**Needs you:**
+1. ~~Move 2 (`pipeline/move2_efficiency.py` `deduped_promo_weeks`): `DISTINCT ON (retailer_id, store_id, week_ending)` keeps one arbitrary SKU row per store-week, but `raw.scan_data` is per SKU. Promo-period revenue and "revenue per promo dollar" are likely understated and non-deterministic. Recommendation: sum `dollars_sold` per (retailer, store, week, sku) over distinct promo weeks, then re-run Move 2. This moves a published figure.~~ Fixed 2026-12-12 (see top entry).
+2. Move 3 (`pipeline/move3_leakage.py`): a billback can be counted in both `double_funded` and `rate_discrepancy` (no exclusion), and `DISTINCT ON` orders by `d.amount` (constant per deduction), so the attributed promo is arbitrary. Billbacks still match by retailer and date window only, no SKU (2026-09-23 audit). Recommendation: make the buckets exclusive and order by promo proximity, then re-run.
+3. Move 5: accrual is rate-card trade on scan revenue, actual is all deductions, so the net variance (+$2.79M in the committed results.db: $3.18M accrued vs $0.39M actual) is definitional (2026-09-23 audit, still open). Recommendation: filter actual to trade deduction types, or relabel the section.
+4. README "Why it matters" says the analysis shows a brand's #1 account is often one of its worst after trade spend; DECISIONS 2026-06-29 says no rank flips in this data. Recommendation: reword to the gap-compression finding.
+
+**Others' work found (left alone):** local branches `u19-bootstrap`, `client-mode-2026-08`, `claude/busy-liskov-0ae8c8`; worktree `.claude/worktrees/busy-liskov-0ae8c8` (detached `0d6e038`) inside the shared checkout; remote branches `dashes`, `footer-line-add`. The shared checkout is on `main` at `f5be48b`, behind origin/main `224c1e3`.
+
+**Next:** Owner rules on Needs you 1-4. Then merge this branch (docs + a test + a dtype fix; no deploy-visible change, but main auto-deploys to Fly).
+
+---
+
 ## 2026-12-07 16:47 (wrap): Prompt B wording and display fixes
 
 **Started from:** Prompt B, job 5: the 12.8% bar label was clipped at 375px.

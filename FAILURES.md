@@ -221,3 +221,16 @@ failed and may have its own entry below]
 **Status:** Resolved
 
 **Tags:** plotly, cliponaxis, bar label, clipping, mobile
+
+### 2026-12-11 — First regression test for the Move 5 dtype fix passed on the old code
+
+**Attempted:** Locked the Move 5 typed-empty-frame fix with a test asserting `actual` and `variance` are float when no deductions exist.
+
+**Why it didn't work:** The old code also ended float: pandas' `fillna` silently downcast the object column (that downcast is what raised the FutureWarning). The dtype assertion could not tell old from new. Caught by running the test against the pre-fix module copied from `git show HEAD~1`.
+
+**What we tried instead:** The test now escalates `FutureWarning` to an error around `compute_accrual`. Verified failing on the old module, passing on the fix (commit `c5b5e9a`).
+
+**Status:** Resolved
+
+**Tags:** pandas, futurewarning, move5, tests, vacuous-assertion
+

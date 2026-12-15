@@ -15,13 +15,15 @@ Two layers:
 
 import os
 import re
+import warnings
 
 import pandas as pd
 import pytest
 
-from pipeline.move1_net_revenue import _REVENUE_SQL
+from pipeline.move1_net_revenue import _DEDUCTIONS_SQL, _REVENUE_SQL
 from pipeline.move5_accrual import (
     _SQL_ACCRUED,
+    _SQL_ACTUAL,
     _empty_result,
     compute_accrual,
 )
@@ -93,17 +95,28 @@ def test_variance_is_accrued_minus_actual():
 
     row_jan = df[df["month"] == "2024-01-01"].iloc[0]
     row_feb = df[df["month"] == "2024-02-01"].iloc[0]
-    assert row_jan["variance"] == pytest.approx(60000.0)   # under-billed
-    assert row_feb["variance"] == pytest.approx(-10000.0)  # over-billed
+    assert row_jan["variance"] == pytest.approx(60000.0)   # over-accrued
+    assert row_feb["variance"] == pytest.approx(-10000.0)  # under-accrued
 
 
 def test_missing_actual_month_defaults_to_zero():
     accrued = [{"month": "2024-03-01", "accrued": 55000.0}]
-    actual = []  # no deductions recorded that month
+    actual = []  # no trade taken that month
     df = compute_accrual(_FakeConn(accrued, actual))
     row = df.iloc[0]
     assert row["actual"] == pytest.approx(0.0)
     assert row["variance"] == pytest.approx(55000.0)
+
+
+def test_actual_and_variance_are_float_when_no_trade_taken():
+    # Errors on pandas' fillna downcasting FutureWarning, which the untyped
+    # empty deductions frame used to trigger (dtype ended float either way).
+    accrued = [{"month": "2024-03-01", "accrued": 55000.0}]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        df = compute_accrual(_FakeConn(accrued, []))
+    assert df["actual"].dtype == float, df.dtypes
+    assert df["variance"].dtype == float, df.dtypes
 
 
 def test_only_last_twelve_months_are_kept():
@@ -169,6 +182,117 @@ def test_all_named_retailers_have_own_rate_in_move5():
     assert _NAMED_RETAILERS.issubset(set(move5)), (
         f"Move 5 is missing rate branches for: {_NAMED_RETAILERS - set(move5)}"
     )
+
+
+# ---------------------------------------------------------------------------
+# Actual = remittance trade allowance + trade deductions. The rate card
+# (accrued) funds promo billbacks and slotting; operational deductions are not
+# trade spend. The deduction set must be exactly what Move 1 excludes from its
+# operational add-on.
+# ---------------------------------------------------------------------------
+
+def _deduction_type_list(sql: str, op: str) -> set[str]:
+    m = re.search(rf"deduction_type\s+{op}\s*\(([^)]*)\)", sql)
+    assert m, f"no 'deduction_type {op} (...)' filter in SQL"
+    return set(re.findall(r"'([^']+)'", m.group(1)))
+
+
+def test_actual_trade_types_match_move1_excluded_types():
+    move5_trade = _deduction_type_list(_SQL_ACTUAL, "IN")
+    move1_excluded = _deduction_type_list(_DEDUCTIONS_SQL, "NOT IN")
+    assert move5_trade == move1_excluded == {"promo_billback", "slotting"}, (
+        f"Move 5 actual counts {sorted(move5_trade)}; Move 1 treats "
+        f"{sorted(move1_excluded)} as rate-card trade"
+    )
+
+
+@pytest.fixture
+def accrual_source():
+    duckdb = pytest.importorskip("duckdb")
+    from tests.duckdb_source import DuckSource
+
+    src = DuckSource(duckdb)
+    src.load("stores", "store_id TEXT, chain_name TEXT", [("S1", "Kroger")])
+    src.load(
+        "scan_data",
+        "sku TEXT, store_id TEXT, week_ending DATE, dollars_sold DECIMAL(10,2)",
+        [
+            ("A", "S1", "2025-02-22", 500.00),
+            ("A", "S1", "2025-03-08", 1000.00),
+            ("A", "S1", "2025-03-29", 1000.00),  # max_week
+        ],
+    )
+    rates = ", ".join(
+        f"trade_spend_pct_{c} DOUBLE"
+        for c in ("walmart", "costco", "kroger", "whole_foods", "sprouts", "regional")
+    )
+    src.load("sku_costs", f"sku TEXT, {rates}",
+             [("A", 0.1, 0.1, 0.1, 0.1, 0.1, 0.1)])
+    src.load(
+        "retailer_deductions",
+        "deduction_id TEXT, retailer_id TEXT, deduction_type TEXT, "
+        "amount DECIMAL(10,2), deduction_date DATE",
+        [
+            ("D1", "RET-KROGER", "promo_billback", 40.00, "2025-03-10"),
+            ("D2", "RET-KROGER", "slotting", 25.00, "2025-03-12"),
+            ("D3", "RET-KROGER", "short_ship", 500.00, "2025-03-14"),
+            ("D4", "RET-KROGER", "label_fine", 300.00, "2025-03-15"),
+            ("D5", "RET-KROGER", "pricing_error", 200.00, "2025-03-16"),
+        ],
+    )
+    src.load(
+        "retailer_remittances",
+        "remittance_id TEXT, retailer_id TEXT, received_date DATE, "
+        "trade_allowance DECIMAL(10,2)",
+        [
+            ("R1", "RET-KROGER", "2025-03-20", 90.00),
+            ("R2", "RET-KROGER", "2024-01-15", 999.00),  # before the window
+            ("R3", "RET-KROGER", "2025-04-05", 888.00),  # after max_week
+            ("R4", "RET-KROGER", "2025-02-25", 30.00),   # month with no deductions
+            ("R5", "RET-KROGER", "2024-12-10", 7.00),    # month with no scan revenue
+        ],
+    )
+    return src
+
+
+def test_actual_excludes_operational_deductions_when_allowance_and_trade_lines_exist(accrual_source):
+    df = compute_accrual(accrual_source)
+    row = df[df["month"] == "2025-03-01"].iloc[0]
+    assert row["actual"] == pytest.approx(155.0), (
+        "actual should be remittance allowance (90) + promo_billback + slotting (65) "
+        f"= 155, with operational deductions left out; got {row['actual']}"
+    )
+
+
+def test_actual_ignores_remittance_allowance_when_received_outside_the_window(accrual_source):
+    df = compute_accrual(accrual_source)
+    assert df["actual"].sum() == pytest.approx(185.0), (
+        "only March (155) and February (30) count; the 2024-01 remittance (999) is "
+        "before the window and the 2025-04 one (888) is after max_week; "
+        f"got {df['actual'].sum()}"
+    )
+
+
+def test_actual_counts_allowance_when_month_has_no_trade_deductions(accrual_source):
+    df = compute_accrual(accrual_source)
+    row = df[df["month"] == "2025-02-01"].iloc[0]
+    assert row["actual"] == pytest.approx(30.0), (
+        f"February has only the 30 allowance; got {row['actual']}"
+    )
+
+
+def test_allowance_is_dropped_when_its_month_has_no_scan_revenue(accrual_source):
+    # Months come from accrued (scan revenue); actual is left-joined onto them,
+    # the same as for deduction lines.
+    df = compute_accrual(accrual_source)
+    assert "2024-12-01" not in set(df["month"]), list(df["month"])
+
+
+def test_variance_is_accrued_minus_allowance_and_trade_deductions_when_both_exist(accrual_source):
+    df = compute_accrual(accrual_source)
+    row = df[df["month"] == "2025-03-01"].iloc[0]
+    assert row["accrued"] == pytest.approx(200.0)  # 2,000 scan x 10% rate card
+    assert row["variance"] == pytest.approx(45.0)  # 200 - (90 + 65)
 
 
 # ---------------------------------------------------------------------------

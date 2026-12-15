@@ -3,8 +3,8 @@
 Detects four leakage sub-types in raw.retailer_deductions:
 
 1. Double-funded promotions — promo_billback deductions that match an
-   off_invoice promotion (retailer + date window). Off-invoice promos are
-   already embedded in the invoice price; a subsequent billback is a
+   off_invoice promotion (retailer + SKU + date window). Off-invoice promos
+   are already embedded in the invoice price; a subsequent billback is a
    double-charge.
 
 2. Ghost promotions — promo_billback deductions with no matching promotion
@@ -12,8 +12,21 @@ Detects four leakage sub-types in raw.retailer_deductions:
    outflows against non-existent promotions.
 
 3. Rate discrepancies — promo_billback deductions matched to a non-off-invoice
-   promotion where the deduction amount exceeds the agreed promo_cost by more
-   than 5%. (May yield zero rows — that's a valid result.)
+   promotion (retailer + SKU + date window) where the deduction amount exceeds
+   the agreed promo_cost by more than 5%. (May yield zero rows — that's a
+   valid result.)
+
+SKU match: raw.retailer_deductions has no sku column, so a billback matches a
+promotion when the deduction's order (raw.retailer_order_lines) carries the
+promoted SKU on any line. This is order-level, not line-level: on a multi-SKU
+order the billback cannot be tied to one SKU. A billback with no order_id
+matches no SKU. Ghost stays retailer + date, so a billback that matches a
+promotion on retailer and date but not on SKU lands in no bucket.
+
+Precedence: double_funded and rate_discrepancy are mutually exclusive. A
+billback that qualifies as both is counted once, as double_funded (the
+off-invoice match makes the whole billback a double charge). See
+_apply_precedence and DECISIONS 2026-12-12.
 
 4. Unauthorized deductions — deduction types outside the known operational
    set (currently: pricing_error).
@@ -78,7 +91,12 @@ WITH matches AS (
        AND d.deduction_date BETWEEN p.start_week
                                AND p.end_week + INTERVAL '14 days'
     WHERE d.deduction_type = 'promo_billback'
-    ORDER BY d.deduction_id, d.amount DESC
+      AND EXISTS (
+          SELECT 1 FROM raw.retailer_order_lines ol
+          WHERE ol.order_id = d.order_id
+            AND ol.sku = p.sku
+      )
+    ORDER BY d.deduction_id, p.promo_id
 )
 SELECT * FROM matches ORDER BY actual_amount DESC
 """
@@ -118,7 +136,12 @@ JOIN raw.promotions p
 WHERE d.deduction_type = 'promo_billback'
   AND p.promo_cost IS NOT NULL
   AND d.amount > p.promo_cost * 1.05
-ORDER BY d.deduction_id, variance DESC
+  AND EXISTS (
+      SELECT 1 FROM raw.retailer_order_lines ol
+      WHERE ol.order_id = d.order_id
+        AND ol.sku = p.sku
+  )
+ORDER BY d.deduction_id, variance DESC, p.promo_id
 """
 
 _UNAUTHORIZED_SQL = """
@@ -198,6 +221,23 @@ def detect_unauthorized(conn) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
+# Precedence — one billback lands in at most one of double_funded /
+# rate_discrepancy. double_funded wins: the off-invoice match makes the whole
+# billback a double charge, which covers any overage against a second promo.
+# ---------------------------------------------------------------------------
+
+def _apply_precedence(instances: pd.DataFrame) -> pd.DataFrame:
+    """Drop rate_discrepancy rows whose deduction is already double_funded."""
+    double_ids = set(
+        instances.loc[instances["leakage_type"] == "double_funded", "deduction_id"]
+    )
+    overlap = (instances["leakage_type"] == "rate_discrepancy") & (
+        instances["deduction_id"].isin(double_ids)
+    )
+    return instances.loc[~overlap].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
 # Summary builder
 # ---------------------------------------------------------------------------
 
@@ -239,7 +279,7 @@ def run() -> None:
             detect_unauthorized(conn),
         ]
 
-    instances = pd.concat(dfs, ignore_index=True)
+    instances = _apply_precedence(pd.concat(dfs, ignore_index=True))
     for col in ["agreed_amount", "actual_amount", "variance"]:
         instances[col] = pd.to_numeric(instances[col], errors="coerce").astype(float)
 
