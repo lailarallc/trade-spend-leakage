@@ -20,21 +20,33 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DB = ROOT / "data" / "results.db"
 
 
+def _load_dotenv(path=ROOT / ".env"):
+    """Load the repo's gitignored .env; variables already set (CI) win.
+
+    Called where the pipeline connects, not on import, so the tests'
+    DATABASE_URL skip switches still read only the real environment.
+    """
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            key, sep, val = line.strip().partition("=")
+            if sep and key and not key.startswith("#"):
+                os.environ.setdefault(key.strip(), val.strip().strip("'\""))
+
+
 @contextmanager
 def source_conn():
     """Read-only connection to the Cinderhaven Postgres database on Fly.io.
 
-    Requires DATABASE_URL env var set to the cinderhaven-data-platform
-    connection string.  Raises RuntimeError if DATABASE_URL is not set.
+    Requires DATABASE_URL in the repo's .env (or the environment) set to
+    the cinderhaven-data-platform connection string.  Raises RuntimeError if DATABASE_URL is not set.
     Never writes — callers must not issue DML.
     """
+    _load_dotenv()
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
         raise RuntimeError(
             "DATABASE_URL is not set.\n"
-            "Export the Fly.io Postgres connection string before running the pipeline:\n"
-            "  $env:DATABASE_URL = 'postgresql://user:pass@host:port/db'  # PowerShell\n"
-            "  export DATABASE_URL=postgresql://user:pass@host:port/db    # bash"
+            "Put it in this repo's gitignored .env (copy .env.example)."
         )
     prod_guard.check(database_url)  # refuses a fly tunnel to production
     conn = psycopg2.connect(database_url)
