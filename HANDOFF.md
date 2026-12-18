@@ -412,3 +412,15 @@ Phase 1 — run /clarify next.
 **Next:** Nothing open for charts here. Next: the workbook's hardcoded window labels (DECISIONS "Still open").
 
 ---
+
+## 2026-12-17 19:11
+
+**What changed:** `pipeline/db.py` now load secrets from this repo's gitignored `.env` (PR #13).
+
+**Why:** Secrets come from the repo's own `.env`, never from Windows variables (global CLAUDE.md, 2026-12-17). CI and live apps keep their own secrets.
+
+**State:** The cinderhaven-db superuser password was rotated today and this repo's `.env` holds the new one; one script was proven to connect from `.env` alone.
+
+**Next:** Nothing open from this change.
+
+---
