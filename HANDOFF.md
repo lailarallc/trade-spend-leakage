@@ -436,3 +436,15 @@ Phase 1 — run /clarify next.
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-18 18:22
+
+**What changed:** Tests no longer read the local .env (shared fixture in tests/conftest.py), PR #17.
+
+**Why:** Since 2026-12-17 the scripts load .env for unset variables; in a folder that has one, one test failed.
+
+**State:** Same test result with and without a .env; CI on main is green. CI does not run this test. No script or CI file changed.
+
+**Next:** Nothing open from this change.
+
+---
