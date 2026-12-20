@@ -448,3 +448,15 @@ Phase 1 — run /clarify next.
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-20 10:45
+
+**What changed:** CI runs the full suite with a decoy .env, Fly deploys wait for it, and setup-flyctl is pinned to 1.6
+
+**Why:** A failing test could still reach the live app, and the deploy tool was an unpinned master (NEEDS-YOU #144). The .env fallback tests had never run in CI.
+
+**State:** Workflow files only; no app code or figure changed. With the .env protection removed, one test fails, so the check works.
+
+**Next:** Nothing open from this change.
+
+---
