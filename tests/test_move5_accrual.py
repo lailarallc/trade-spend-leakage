@@ -206,8 +206,27 @@ def test_actual_trade_types_match_move1_excluded_types():
     )
 
 
+def _load_flags(src, ddl, rows):
+    src.load("int_all_deductions", ddl, rows, schema="public_intermediate")
+
+
 @pytest.fixture
-def accrual_source():
+def accrual_source(accrual_raw):
+    # The platform before trade claims: the model has no flag at all.
+    _load_flags(accrual_raw, "deduction_id TEXT", [("D1",), ("D2",)])
+    return accrual_raw
+
+
+@pytest.mark.parametrize("inside, actual", [(True, 115.0), (False, 155.0)])
+def test_a_billback_inside_the_allowance_is_not_added_to_it(accrual_raw, inside, actual):
+    # 90 allowance + 25 slotting, and the 40 billback only when it is on top.
+    _load_flags(accrual_raw, "deduction_id TEXT, inside_trade_allowance BOOLEAN", [("D1", inside), ("D2", False)])
+    df = compute_accrual(accrual_raw)
+    assert df[df["month"] == "2025-03-01"].iloc[0]["actual"] == pytest.approx(actual)
+
+
+@pytest.fixture
+def accrual_raw():
     duckdb = pytest.importorskip("duckdb")
     from tests.duckdb_source import DuckSource
 
