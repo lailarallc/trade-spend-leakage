@@ -252,7 +252,7 @@ Each entry:
 
 **Why:** In the rebuilt world a promo billback is one part of its payment's trade allowance (platform U11, ruling 20261223-2316), so adding the two counts trade twice. Today's production still has billbacks on top of the allowance, so today's figures must not move. The code reads the platform's own flag, `int_all_deductions.inside_trade_allowance`, through `to_jsonb`: missing or false, every row counts as before; true, the row is left out. No switch to remember on go-live day.
 
-**Scope:** `pipeline/move5_accrual.py`. Move 3 is unchanged: it flags only billbacks that match nothing, or match twice, so it already expects right ones. tests.yml now installs DuckDB, so the 34 offline SQL tests that were skipped on GitHub can run there; DuckDB is an in-memory test library and no app dependency.
+**Scope:** `pipeline/move5_accrual.py`. Move 3 is unchanged: it flags only billbacks that match nothing, or match twice, so it already expects right ones. tests.yml now installs DuckDB, so the SQL tests that need it run there instead of being skipped; DuckDB is an in-memory test library and no app dependency.
 
 ## Reversed / Superseded
 
