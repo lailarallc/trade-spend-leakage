@@ -4,7 +4,7 @@ DuckDB speaks the Postgres dialect the pipeline queries use (DISTINCT ON,
 DATE + INTERVAL, ::casts, a `raw` schema), so the real query text runs
 unchanged against a few hand-built rows. DuckDB is not a declared dependency:
 tests that use this module call `pytest.importorskip("duckdb")` and skip when
-it is absent (CI runs only the client-mode and golden suites).
+it is absent. tests.yml installs it, so they run on GitHub.
 """
 
 from __future__ import annotations
@@ -40,13 +40,15 @@ class DuckSource:
     def __init__(self, duckdb_module):
         self.con = duckdb_module.connect(":memory:")
         self.con.execute("CREATE SCHEMA raw")
+        self.con.execute("CREATE SCHEMA public_intermediate")
+        self.con.execute("CREATE MACRO to_jsonb(x) AS to_json(x)")  # Postgres's name for it
 
     def cursor(self, cursor_factory=None):
         return _DictCursor(self.con)
 
-    def load(self, table: str, ddl: str, rows: list[tuple]) -> None:
-        """Create raw.<table> from a column DDL string and insert rows."""
-        self.con.execute(f"CREATE TABLE raw.{table} ({ddl})")
+    def load(self, table: str, ddl: str, rows: list[tuple], schema: str = "raw") -> None:
+        """Create <schema>.<table> from a column DDL string and insert rows."""
+        self.con.execute(f"CREATE TABLE {schema}.{table} ({ddl})")
         if rows:
             marks = ", ".join("?" for _ in rows[0])
-            self.con.executemany(f"INSERT INTO raw.{table} VALUES ({marks})", rows)
+            self.con.executemany(f"INSERT INTO {schema}.{table} VALUES ({marks})", rows)

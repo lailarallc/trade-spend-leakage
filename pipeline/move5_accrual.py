@@ -9,7 +9,8 @@ For each of the last 12 months, computes:
                allowance retailers take on each remittance
                (raw.retailer_remittances.trade_allowance) plus the trade
                deduction lines (promo_billback, slotting) from
-               raw.retailer_deductions. Operational deductions (short ship,
+               raw.retailer_deductions, less any billback that is already
+               inside the allowance. Operational deductions (short ship,
                fines, spoilage, damaged, late delivery, pricing errors) are not
                trade spend and are excluded, matching Move 1's split
                (DECISIONS 2026-06-29). The allowance is the rate card applied
@@ -96,7 +97,10 @@ ORDER BY mr.month
 # of Move 1's operational add-on (move1_net_revenue.py excludes exactly
 # these two). Allowance lines and deduction lines are separate amounts on a
 # remittance (total_deductions = allowance + chargebacks + timing residual +
-# deduction lines), so adding them does not double count.
+# deduction lines), so adding them does not double count. The exception is a
+# billback the platform marks inside_trade_allowance: it is a part of the
+# allowance and is left out (platform U11, ruling 20261223-2316). to_jsonb reads
+# the flag as NULL on a database built before the column, where every row counts.
 # ---------------------------------------------------------------------------
 
 _SQL_ACTUAL = """
@@ -114,6 +118,10 @@ trade_lines AS (
     WHERE d.deduction_date >= (SELECT start_week FROM trailing_bounds)
       AND d.deduction_date <= (SELECT max_week  FROM trailing_bounds)
       AND d.deduction_type IN ('promo_billback', 'slotting')
+      AND d.deduction_id NOT IN (
+          SELECT a.deduction_id FROM public_intermediate.int_all_deductions a
+          WHERE (to_jsonb(a) ->> 'inside_trade_allowance') = 'true'
+      )
     UNION ALL
     SELECT
         DATE_TRUNC('month', r.received_date)::date AS month,
