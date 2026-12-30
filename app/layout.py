@@ -534,9 +534,21 @@ def create_layout() -> html.Div:
                        target="_blank", rel="noopener",
                        style={"color": TEXT_SECONDARY}),
                 ": data operations, data and process hygiene, and business intelligence. ",
-                html.A("Write to me", href="https://lailarallc.com/contact", target="_blank", rel="noopener", style={"color": TEXT_SECONDARY}),
+                html.A(
+                    "Write to me",
+                    href="https://lailarallc.com/contact",
+                    target="_blank",
+                    rel="noopener",
+                    style={"color": TEXT_SECONDARY},
+                ),
                 ". ",
-                html.A("See more examples", href="https://lailarallc.com/work", target="_blank", rel="noopener", style={"color": TEXT_SECONDARY}),
+                html.A(
+                    "See more examples",
+                    href="https://lailarallc.com/work",
+                    target="_blank",
+                    rel="noopener",
+                    style={"color": TEXT_SECONDARY},
+                ),
                 ".",
             ], style={
                 "fontFamily": FONT_SANS,
