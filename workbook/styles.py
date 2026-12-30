@@ -10,7 +10,7 @@ from openpyxl.worksheet.table import TableStyleInfo
 # passes the engagement as_of_date instead.
 DEFAULT_BUILT_DATE = date(2026, 1, 31)
 
-SERIF = "Playfair Display"
+SERIF = "Source Serif 4"
 SANS = "Source Sans 3"
 
 # --- Lailara palette ---
