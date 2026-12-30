@@ -533,7 +533,11 @@ def create_layout() -> html.Div:
                 html.A("Lailara LLC", href="https://lailarallc.com",
                        target="_blank", rel="noopener",
                        style={"color": TEXT_SECONDARY}),
-                ": data hygiene and process hygiene.",
+                ": data operations, data and process hygiene, and business intelligence. ",
+                html.A("Write to me", href="https://lailarallc.com/contact", target="_blank", rel="noopener", style={"color": TEXT_SECONDARY}),
+                ". ",
+                html.A("See more examples", href="https://lailarallc.com/work", target="_blank", rel="noopener", style={"color": TEXT_SECONDARY}),
+                ".",
             ], style={
                 "fontFamily": FONT_SANS,
                 "fontSize": "12px",
