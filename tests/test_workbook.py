@@ -13,7 +13,7 @@ from openpyxl import load_workbook
 
 from workbook.generator import generate_workbook
 from workbook.styles import TAB_NAMES
-from workbook.windows import read_trailing_months, read_trailing_weeks
+from workbook.windows import read_trailing_weeks
 
 ROOT = Path(__file__).resolve().parent.parent
 CANON_DB = ROOT / "data" / "results.db"
@@ -275,21 +275,20 @@ def test_net_revenue_week_label_omitted_when_window_table_absent(full_results_db
     assert "weeks" not in text.lower()
 
 
-def test_summary_month_label_tracks_row_count(full_results_db):
+def test_summary_names_each_sections_period(full_results_db):
     _augment_window(full_results_db, week_count=40, months=8)
     wb = load_workbook(BytesIO(generate_workbook(full_results_db)))
     text = _sheet_text(wb, TAB_NAMES[0])  # Summary tab
-    assert "trailing-8-month" in text
-    assert "12-month" not in text
+    assert "cover the trailing 40 weeks" in text
+    assert "Leakage covers January 2023 to January 1, 2026" in text
+    assert "month trade spend" not in text
 
 
 def test_window_readers_track_canonical_results_db():
     # Integration against the committed baked data.
     assert read_trailing_weeks(CANON_DB) == 52
-    assert read_trailing_months(CANON_DB) == 12
 
 
 def test_window_readers_return_none_when_db_missing(tmp_path):
     missing = tmp_path / "nope.db"
     assert read_trailing_weeks(missing) is None
-    assert read_trailing_months(missing) is None

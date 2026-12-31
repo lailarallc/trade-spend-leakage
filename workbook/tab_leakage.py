@@ -12,7 +12,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table
 from openpyxl.worksheet.worksheet import Worksheet
 
-from app.labels import display_label
+from app.labels import LEAKAGE_NOTE, display_label
 from workbook.styles import (
     ALIGN_CENTER,
     ALIGN_LEFT,
@@ -125,6 +125,13 @@ def build_leakage(ws: Worksheet, db_path: Path, built_date=None) -> None:
     c_ta.number_format = NUM_FMT_DOLLAR
     c_ta.alignment = ALIGN_RIGHT
     c_ta.font = Font(name=SANS, size=11, bold=True)
+
+    row += 1
+    ws.merge_cells(f"B{row}:I{row}")
+    period_note = ws.cell(row=row, column=2, value=LEAKAGE_NOTE)
+    period_note.font = FONT_BODY
+    period_note.alignment = ALIGN_LEFT
+    ws.row_dimensions[row].height = 48
 
     row += 1
     for col in range(2, 10):

@@ -7,7 +7,7 @@ from dash import dcc, html
 
 from app.charts import bump_chart, efficiency_chart, leakage_ledger
 from app.components import footnote
-from app.labels import display_label
+from app.labels import LEAKAGE_NOTE, display_label
 from app.constants import (
     APP_SUBTITLE,
     APP_TITLE,
@@ -367,6 +367,15 @@ def _section_leakage(df_summary: pd.DataFrame) -> html.Div:
 
         # Leakage summary ledger (4 rows + total)
         html.Div(id="leakage-ledger-container", children=ledger),
+
+        html.P(LEAKAGE_NOTE, style={
+            "fontFamily": FONT_SANS,
+            "fontSize": "14px",
+            "color": TEXT_PRIMARY,
+            "lineHeight": "1.6",
+            "maxWidth": "660px",
+            "marginTop": "12px",
+        }),
 
         # Instance drill-down — hidden until a row is clicked
         html.Div(id="leakage-instances-container", style={"marginTop": "20px"}),

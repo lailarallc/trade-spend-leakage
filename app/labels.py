@@ -13,6 +13,14 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+# Owner wording, 2026-12-31: printed under the leakage table on the page and in
+# the workbook. tests/test_leakage_note.py checks its dates against results.db.
+LEAKAGE_NOTE = (
+    "Covers January 2023 to January 1, 2026. All unauthorized deductions here are "
+    "pricing errors. The promotions list ends in October 2024, so billbacks after "
+    "that date have no promotion to match and are counted as ghost promotions."
+)
+
 _LABELS_JSON = Path(__file__).resolve().parent.parent / "reference" / "retailer_display_labels.json"
 
 
