@@ -25,7 +25,7 @@ from workbook.styles import (
     TAB_NAMES,
     FONT_NAV,
 )
-from workbook.windows import read_trailing_months
+from workbook.windows import read_trailing_weeks
 
 ACCRUAL_WITHDRAWN_SUMMARY = "Withdrawn until version 2.0 of the data model (see Accrual tab)."
 PROMO_ROI_WITHDRAWN_SUMMARY = (
@@ -88,10 +88,8 @@ def _placeholder(ws: Worksheet, row: int, col: int = 2) -> None:
 
 def build_summary(ws: Worksheet, db_path: Path, built_date=None) -> None:
     data = _read(db_path)
-    # Month span derived from the pipeline output, never hardcoded. It still
-    # counts results_accrual rows: Move 5 is withdrawn from display
-    # (2026-12-12) but its pipeline still writes the table, so the span holds.
-    _months = read_trailing_months(db_path)
+    # Week span derived from the pipeline output, never hardcoded.
+    _weeks = read_trailing_weeks(db_path)
 
     ws.sheet_view.showGridLines = False
 
@@ -266,12 +264,14 @@ def build_summary(ws: Worksheet, db_path: Path, built_date=None) -> None:
     callout = ws.cell(
         row=row, column=2,
         value=(
-            "This workbook summarises "
-            + (f"trailing-{_months}-month " if _months else "trailing ")
-            + "trade spend for Cinderhaven Provisions. "
+            "This workbook summarizes trade spend for Cinderhaven Provisions. "
+            "Revenue and trade spend rates cover the trailing "
+            + (f"{_weeks} weeks. " if _weeks else "window. ")
+            + "Leakage covers January 2023 to January 1, 2026. "
             "Numbers match the interactive dashboard. All data sourced from results.db — "
             "the pre-computed output of the trade spend pipeline."
         ),
     )
     callout.font = FONT_SMALL
     callout.alignment = ALIGN_LEFT
+    ws.row_dimensions[row].height = 60
