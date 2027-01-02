@@ -66,6 +66,10 @@ _SUMMARY_COLS = ["leakage_type", "display_name", "dollar_total", "instance_count
 _KNOWN_TYPES = frozenset({
     "promo_billback", "short_ship", "label_fine", "spoilage",
     "slotting", "late_delivery", "damaged", "pallet_fine",
+    # The same operational types under the platform's names since 2026-12-23,
+    # and the two it now ties to an event of their own (a miscounted line, units shipped over).
+    "late_otif", "damaged_unsaleables", "spoilage_shortdated", "label_pallet_asn",
+    "receiving_miscount", "overage",
 })
 
 # ---------------------------------------------------------------------------

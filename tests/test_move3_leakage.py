@@ -289,3 +289,9 @@ def live_conn():
     from pipeline.db import source_conn
     with source_conn() as conn:
         yield conn
+
+
+def test_renamed_operational_types_are_not_called_unauthorized():
+    from pipeline.move3_leakage import _KNOWN_TYPES
+    assert {"short_ship", "late_otif", "damaged_unsaleables", "spoilage_shortdated",
+            "label_pallet_asn", "receiving_miscount", "overage"} <= _KNOWN_TYPES
