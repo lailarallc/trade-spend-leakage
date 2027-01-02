@@ -87,9 +87,9 @@ def test_detect_double_dips_returns_rows(live_conn):
 
 
 @_LIVE
-def test_detect_ghost_promos_returns_rows_and_is_reallocatable(live_conn):
+def test_detect_ghost_promos_are_reallocatable(live_conn):
+    # None is a real answer: on the platform's 2026-12 data every billback has a promotion behind it.
     df = detect_ghost_promos(live_conn)
-    assert len(df) > 0, "Expected ghost promo instances — check raw.retailer_deductions"
     assert (df["leakage_type"] == "ghost_promo").all()
     assert (df["classification"] == "Reallocatable").all()
     assert df["promo_id"].isna().all(), "Ghost promos should have no matching promo_id"
@@ -146,9 +146,10 @@ def test_summary_dollar_totals_match_instance_sums(live_conn):
 
 @_LIVE
 def test_promotions_and_deductions_use_same_retailer_id_format(live_conn):
-    """raw.promotions and raw.retailer_deductions must share the same retailer_id values.
+    """raw.promotions and raw.retailer_deductions must write retailer_id the same way.
 
-    If this fails, a format divergence has been introduced and the cross-table joins
+    A retailer with deductions and no promotions is real (Costco, on the platform's
+    2026-12 data), so only the other direction fails. If this fails, a format divergence has been introduced and the cross-table joins
     in move3_leakage.py will silently produce wrong results.
     """
     with live_conn.cursor() as cur:
@@ -158,11 +159,9 @@ def test_promotions_and_deductions_use_same_retailer_id_format(live_conn):
         deduction_ids = {row[0] for row in cur.fetchall()}
 
     only_in_promos = promo_ids - deduction_ids
-    only_in_deductions = deduction_ids - promo_ids
-    assert not only_in_promos and not only_in_deductions, (
+    assert promo_ids and not only_in_promos, (
         f"retailer_id mismatch between tables — "
-        f"only in promotions: {sorted(only_in_promos)}, "
-        f"only in deductions: {sorted(only_in_deductions)}. "
+        f"only in promotions: {sorted(only_in_promos)}. "
         "Cross-table joins in move3_leakage.py will return wrong results."
     )
 
