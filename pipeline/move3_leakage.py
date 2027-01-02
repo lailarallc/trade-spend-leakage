@@ -257,8 +257,8 @@ _DISPLAY_NAMES = {
 }
 
 
-#: What each of these compares a billback with is a promotion's price cut or its cost. With neither in the data the
-#: check finds nothing because it cannot look, so its dollars and count are blank, never 0 (owner, 2027-01-01).
+#: A double-funded promotion is a price cut on the invoice that is billed back as well; a rate discrepancy is a billback
+#: above the promotion's agreed cost. With neither the price cut nor the cost in the data the check cannot look, so its dollars and count are blank, never 0 (owner, 2027-01-01).
 NEEDS_PROMO_COST = ("double_funded", "rate_discrepancy")
 
 

@@ -369,7 +369,10 @@ def _section_leakage(df_summary: pd.DataFrame) -> html.Div:
         # Leakage summary ledger (4 rows + total)
         html.Div(id="leakage-ledger-container", children=ledger),
 
-        html.P(LEAKAGE_NOTE, style={
+        html.P(LEAKAGE_NOTE + (
+            " Finding a promotion funded twice takes its price cut, and finding a rate discrepancy takes its agreed cost. "
+            "Neither is in this data, so those two rows have no figures." if df_summary["dollar_total"].isna().any() else ""
+        ), style={
             "fontFamily": FONT_SANS,
             "fontSize": "14px",
             "color": TEXT_PRIMARY,

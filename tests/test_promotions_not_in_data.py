@@ -6,7 +6,7 @@ import pandas as pd
 from openpyxl import load_workbook
 
 from app.charts import efficiency_chart, leakage_ledger
-from app.layout import _section_efficiency
+from app.layout import _section_efficiency, _section_leakage
 from pipeline.move3_leakage import _build_summary, _empty_instances
 from tests.test_workbook import _make_results_db
 from workbook.generator import generate_workbook
@@ -27,6 +27,12 @@ def test_the_page_names_them():
     assert shown.count(MISSING) == 4 and "$0" in shown
     assert MISSING in str(efficiency_chart(EFFICIENCY).to_dict())
     assert "What the promotions cost is not in this data" in str(_section_efficiency(EFFICIENCY))
+
+
+def test_the_page_says_what_each_check_is_missing():
+    said = "takes its price cut, and finding a rate discrepancy takes its agreed cost"
+    assert said in str(_section_leakage(_build_summary(_empty_instances(), priced=False)))
+    assert said not in str(_section_leakage(_build_summary(_empty_instances(), priced=True)))
 
 
 def test_the_workbook_names_them(tmp_path):
