@@ -217,6 +217,17 @@ def leakage_source():
     return src
 
 
+def test_a_planted_billback_with_no_promotion_is_one_ghost(leakage_source):
+    leakage_source.con.execute("""
+        INSERT INTO raw.retailer_deductions VALUES
+        ('G1', 'RET-KROGER', 'O1', 'promo_billback', 75.00, '2025-08-01'),  -- months after every promotion
+        ('S1', 'RET-KROGER', 'O1', 'short_ship', 75.00, '2025-08-01')       -- not a billback
+    """)
+    df = detect_ghost_promos(leakage_source)
+    assert list(df["deduction_id"]) == ["G1"]
+    assert list(df["classification"]) == ["Reallocatable"] and df["promo_id"].isna().all()
+
+
 def test_double_funded_requires_promo_sku_on_deduction_order(leakage_source):
     ids = set(detect_double_dips(leakage_source)["deduction_id"])
     assert ids == {"D1", "D3"}, (

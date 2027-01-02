@@ -72,6 +72,10 @@ _KNOWN_TYPES = frozenset({
     "receiving_miscount", "overage",
 })
 
+# These two name no cause, so nobody has judged them. They stay out of the unauthorized
+# total and are not called authorized either: run.py prints what they come to.
+NOT_JUDGED = frozenset({"post_audit", "other"})
+
 # ---------------------------------------------------------------------------
 # Detection functions — each returns a DataFrame with _INSTANCE_COLS.
 # ---------------------------------------------------------------------------
@@ -211,7 +215,7 @@ def detect_rate_discrepancies(conn) -> pd.DataFrame:
 def detect_unauthorized(conn) -> pd.DataFrame:
     """Return deductions with unauthorized (outside known operational set) types."""
     with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-        cur.execute(_UNAUTHORIZED_SQL, {"known_types": tuple(_KNOWN_TYPES)})
+        cur.execute(_UNAUTHORIZED_SQL, {"known_types": tuple(_KNOWN_TYPES | NOT_JUDGED)})
         rows = cur.fetchall()
     if not rows:
         return _empty_instances()
@@ -282,6 +286,12 @@ def run() -> None:
             detect_rate_discrepancies(conn),
             detect_unauthorized(conn),
         ]
+        with conn.cursor() as cur:
+            cur.execute("SELECT deduction_type AS kind, count(*) AS n, sum(amount) AS dollars FROM raw.retailer_deductions "
+                        "WHERE deduction_type IN %(kinds)s GROUP BY 1 ORDER BY 1", {"kinds": tuple(NOT_JUDGED)})
+            left_out = [dict(r) if hasattr(r, "keys") else dict(zip(("kind", "n", "dollars"), r)) for r in cur.fetchall()]
+    for r in left_out:
+        print(f"  Not judged, in no total: {r['kind']}, {r['n']:,} deductions, ${float(r['dollars']):,.0f}")
 
     instances = _apply_precedence(pd.concat(dfs, ignore_index=True))
     for col in ["agreed_amount", "actual_amount", "variance"]:
