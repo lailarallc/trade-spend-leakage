@@ -11,7 +11,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table
 from openpyxl.worksheet.worksheet import Worksheet
 
-from app.labels import display_label
+from app.labels import NOT_IN_DATA, display_label
 from workbook.styles import (
     ALIGN_CENTER,
     ALIGN_LEFT,
@@ -106,15 +106,15 @@ def build_efficiency(ws: Worksheet, db_path: Path, built_date=None) -> None:
         c_gr.number_format = NUM_FMT_DOLLAR
         c_gr.alignment = ALIGN_RIGHT
 
-        c_pc = ws.cell(row=r, column=6, value=total_promo_cost)
+        c_pc = ws.cell(row=r, column=6, value=NOT_IN_DATA if total_promo_cost is None else total_promo_cost)
         c_pc.number_format = NUM_FMT_DOLLAR
         c_pc.alignment = ALIGN_RIGHT
 
-        c_pr = ws.cell(row=r, column=7, value=promo_period_rev)
+        c_pr = ws.cell(row=r, column=7, value=NOT_IN_DATA if promo_period_rev is None else promo_period_rev)
         c_pr.number_format = NUM_FMT_DOLLAR
         c_pr.alignment = ALIGN_RIGHT
 
-        c_rpd = ws.cell(row=r, column=8, value=rev_per_dollar)
+        c_rpd = ws.cell(row=r, column=8, value=NOT_IN_DATA if rev_per_dollar is None else rev_per_dollar)
         c_rpd.number_format = '0.00'
         c_rpd.alignment = ALIGN_CENTER
 

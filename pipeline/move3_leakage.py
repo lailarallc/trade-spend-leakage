@@ -257,15 +257,21 @@ _DISPLAY_NAMES = {
 }
 
 
-def _build_summary(instances: pd.DataFrame) -> pd.DataFrame:
+#: What each of these compares a billback with is a promotion's price cut or its cost. With neither in the data the
+#: check finds nothing because it cannot look, so its dollars and count are blank, never 0 (owner, 2027-01-01).
+NEEDS_PROMO_COST = ("double_funded", "rate_discrepancy")
+
+
+def _build_summary(instances: pd.DataFrame, priced: bool = True) -> pd.DataFrame:
     rows = []
     for leakage_type, display_name in _DISPLAY_NAMES.items():
         sub = instances[instances["leakage_type"] == leakage_type]
+        missing = not priced and leakage_type in NEEDS_PROMO_COST
         rows.append({
             "leakage_type":    leakage_type,
             "display_name":    display_name,
-            "dollar_total":    float(sub["actual_amount"].sum()) if not sub.empty else 0.0,
-            "instance_count":  len(sub),
+            "dollar_total":    None if missing else float(sub["actual_amount"].sum()) if not sub.empty else 0.0,
+            "instance_count":  None if missing else len(sub),
             "classification":  sub["classification"].iloc[0] if not sub.empty else (
                 "Reallocatable" if leakage_type == "ghost_promo" else "Recoverable"
             ),
@@ -290,6 +296,11 @@ def run() -> None:
             cur.execute("SELECT deduction_type AS kind, count(*) AS n, sum(amount) AS dollars FROM raw.retailer_deductions "
                         "WHERE deduction_type IN %(kinds)s GROUP BY 1 ORDER BY 1", {"kinds": tuple(NOT_JUDGED)})
             left_out = [dict(r) if hasattr(r, "keys") else dict(zip(("kind", "n", "dollars"), r)) for r in cur.fetchall()]
+            cur.execute("SELECT count(promo_cost) AS n FROM raw.promotions")
+            row = cur.fetchone()
+            priced = bool(row["n"] if hasattr(row, "keys") else row[0])
+    if not priced:
+        dfs = [df[~df["leakage_type"].isin(NEEDS_PROMO_COST)] for df in dfs]
     for r in left_out:
         print(f"  Not judged, in no total: {r['kind']}, {r['n']:,} deductions, ${float(r['dollars']):,.0f}")
 
@@ -297,7 +308,7 @@ def run() -> None:
     for col in ["agreed_amount", "actual_amount", "variance"]:
         instances[col] = pd.to_numeric(instances[col], errors="coerce").astype(float)
 
-    summary = _build_summary(instances)
+    summary = _build_summary(instances, priced)
 
     with results_conn() as conn:
         summary.to_sql("results_leakage_summary", conn, if_exists="replace", index=False)

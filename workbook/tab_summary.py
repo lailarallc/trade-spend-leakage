@@ -161,8 +161,8 @@ def build_summary(ws: Worksheet, db_path: Path, built_date=None) -> None:
 
     if data.get("leakage_summary"):
         ls = data["leakage_summary"]
-        total_leakage = sum(r[2] for r in ls)
-        total_instances = sum(r[3] for r in ls)
+        total_leakage = sum(r[2] or 0 for r in ls)
+        total_instances = sum(r[3] or 0 for r in ls)
 
         val_cell = ws.cell(row=row, column=2, value=total_leakage)
         val_cell.font = FONT_KPI_VALUE

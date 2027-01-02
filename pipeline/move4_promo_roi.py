@@ -183,6 +183,9 @@ def compute_promo_roi(source) -> pd.DataFrame:
     for col in ["promo_cost"]:
         df_promos[col] = pd.to_numeric(df_promos[col], errors="coerce")
 
+    # Costs, price cuts and lift are in the data together or not at all (owner, 2027-01-01): with no cost anywhere, no lift is worked out.
+    priced = bool(df_promos["promo_cost"].notna().any())
+
     # Pre-promo weekly data grouped by promo_id
     pre_by_promo: dict[str, list[float]] = {}
     for row in pre_rows:
@@ -211,7 +214,7 @@ def compute_promo_roi(source) -> pd.DataFrame:
         promo_rev = period["promo_revenue"]
         promo_wks = period["promo_weeks"]
 
-        if has_baseline and baseline_weekly is not None and promo_wks > 0:
+        if priced and has_baseline and baseline_weekly is not None and promo_wks > 0:
             incremental = promo_rev - (baseline_weekly * promo_wks)
         else:
             incremental = None

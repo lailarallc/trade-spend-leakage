@@ -21,6 +21,8 @@ LEAKAGE_NOTE = (
     "that date have no promotion to match and are counted as ghost promotions."
 )
 
+NOT_IN_DATA = "Not in this data"
+
 _LABELS_JSON = Path(__file__).resolve().parent.parent / "reference" / "retailer_display_labels.json"
 
 

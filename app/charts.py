@@ -9,7 +9,7 @@ from plotly.subplots import make_subplots
 
 from lailara_palette import LL_CHICAGO_SURFACE, LL_GRIDLINE, LL_SEPARATOR, LL_SURFACE, LL_TEXT_SEC
 
-from app.labels import display_label
+from app.labels import NOT_IN_DATA, display_label
 from app.constants import (
     CANVAS,
     CATEGORICAL,
@@ -204,6 +204,7 @@ def leakage_ledger(df: pd.DataFrame, pinned: str | None = None) -> html.Div:
     for _, row in df.iterrows():
         ltype = str(row["leakage_type"])
         is_pinned = pinned == ltype
+        missing = pd.isna(row["dollar_total"])   # a check that needs a promotion's cost, in data that has none
         bg = CHICAGO_SURFACE if is_pinned else "transparent"
         border_left = f"3px solid {NAVY}" if is_pinned else "3px solid transparent"
 
@@ -229,10 +230,10 @@ def leakage_ledger(df: pd.DataFrame, pinned: str | None = None) -> html.Div:
                     "fontWeight": "600" if is_pinned else "400",
                     "cursor": "pointer",
                 }),
-                html.Td(f"${float(row['dollar_total']):,.0f}", role="cell", **{"data-label": labels[1]}, style={
+                html.Td(NOT_IN_DATA if missing else f"${float(row['dollar_total']):,.0f}", role="cell", **{"data-label": labels[1]}, style={
                     **_LEDGER_CELL_STYLE, "textAlign": "right", "cursor": "pointer",
                 }),
-                html.Td(f"{int(row['instance_count']):,}", role="cell", **{"data-label": labels[2]}, style={
+                html.Td(NOT_IN_DATA if missing else f"{int(row['instance_count']):,}", role="cell", **{"data-label": labels[2]}, style={
                     **_LEDGER_CELL_STYLE, "textAlign": "right", "cursor": "pointer",
                 }),
                 html.Td(chip, role="cell", **{"data-label": labels[3]}, style={**_LEDGER_CELL_STYLE, "cursor": "pointer"}),
@@ -240,8 +241,8 @@ def leakage_ledger(df: pd.DataFrame, pinned: str | None = None) -> html.Div:
             style={"background": bg},
         ))
 
-        grand_total += float(row["dollar_total"])
-        grand_count += int(row["instance_count"])
+        grand_total += 0 if missing else float(row["dollar_total"])
+        grand_count += 0 if missing else int(row["instance_count"])
 
     total_row = html.Tr(className="ledger-total", role="row", children=[
         html.Td("Total", role="cell", style={
@@ -405,7 +406,7 @@ def efficiency_chart(df: pd.DataFrame, phone: bool = False) -> go.Figure:
     ]
     lift_text = [
         f"${float(row['revenue_per_promo_dollar']):.1f}" if int(row["lift_measurable"])
-        else "No data"
+        else NOT_IN_DATA
         for _, row in df.iterrows()
     ]
 

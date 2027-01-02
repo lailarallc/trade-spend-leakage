@@ -8,7 +8,7 @@ Per retailer, computes:
       Each promotion covers one SKU, so only that SKU's rows count. A
       (SKU, store, week) is counted once even when two promotions on the same
       SKU overlap. Retailers with no promo cost data are flagged
-      lift_measurable=False.
+      lift_measurable=False, and the page and workbook say "Not in this data".
 
 Writes results_trade_efficiency to results.db.
 

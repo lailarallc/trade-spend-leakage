@@ -12,7 +12,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table
 from openpyxl.worksheet.worksheet import Worksheet
 
-from app.labels import LEAKAGE_NOTE, display_label
+from app.labels import LEAKAGE_NOTE, NOT_IN_DATA, display_label
 from workbook.styles import (
     ALIGN_CENTER,
     ALIGN_LEFT,
@@ -100,10 +100,10 @@ def build_leakage(ws: Worksheet, db_path: Path, built_date=None) -> None:
     for ltype, display_name, dollar_total, instance_count, classification in data["summary"]:
         row += 1
         ws.cell(row=row, column=2, value=display_name).font = FONT_BODY
-        c_inst = ws.cell(row=row, column=3, value=instance_count)
+        c_inst = ws.cell(row=row, column=3, value=NOT_IN_DATA if instance_count is None else instance_count)
         c_inst.font = FONT_BODY
         c_inst.alignment = ALIGN_RIGHT
-        c_amt = ws.cell(row=row, column=4, value=dollar_total)
+        c_amt = ws.cell(row=row, column=4, value=NOT_IN_DATA if dollar_total is None else dollar_total)
         c_amt.number_format = NUM_FMT_DOLLAR
         c_amt.alignment = ALIGN_RIGHT
         ws.cell(row=row, column=5, value=classification).font = FONT_BODY
@@ -118,10 +118,10 @@ def build_leakage(ws: Worksheet, db_path: Path, built_date=None) -> None:
     # Totals row
     row += 1
     ws.cell(row=row, column=2, value="Total").font = Font(name=SANS, size=11, bold=True)
-    c_ti = ws.cell(row=row, column=3, value=sum(r[3] for r in data["summary"]))
+    c_ti = ws.cell(row=row, column=3, value=sum(r[3] or 0 for r in data["summary"]))
     c_ti.font = Font(name=SANS, size=11, bold=True)
     c_ti.alignment = ALIGN_RIGHT
-    c_ta = ws.cell(row=row, column=4, value=sum(r[2] for r in data["summary"]))
+    c_ta = ws.cell(row=row, column=4, value=sum(r[2] or 0 for r in data["summary"]))
     c_ta.number_format = NUM_FMT_DOLLAR
     c_ta.alignment = ALIGN_RIGHT
     c_ta.font = Font(name=SANS, size=11, bold=True)

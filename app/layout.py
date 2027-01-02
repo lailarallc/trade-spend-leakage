@@ -300,7 +300,8 @@ def _section_efficiency(df: pd.DataFrame, weeks: int | None = None) -> html.Div:
             "structural rate-card discounts plus every operational deduction "
             "taken before a dollar reaches the bottom line. "
             "Sales of each promoted product during its promotion weeks, for every "
-            "dollar the promotion cost.",
+            "dollar the promotion cost."
+            + ("" if df.empty or df["lift_measurable"].any() else " What the promotions cost is not in this data, so the second panel has no figures."),
             style={
                 "fontFamily": FONT_SANS,
                 "fontSize": "17px",
